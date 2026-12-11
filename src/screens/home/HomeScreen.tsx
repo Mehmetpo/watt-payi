@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Zap, Lightbulb, WifiOff, TriangleAlert, Share2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowDown, ArrowUp, Gauge, LayoutGrid, Lightbulb, Minus, Share2, Target, TrendingUp, WifiOff, Zap,
+} from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
+import { ApplianceVisual } from '../../components/ApplianceVisual';
 import { BillBreakdown } from '../../components/BillBreakdown';
 import { BillBreakdownSkeleton } from '../../components/BillBreakdownSkeleton';
+import { Sparkline } from '../../components/Sparkline';
 import { compareDeviceSpending, type DeviceDeltaResult } from '../../lib/deviceDelta';
 import { useCountUp } from '../../hooks/useCountUp';
 import { DEVICE_CATALOG } from '../../data/deviceCatalog';
@@ -11,13 +16,33 @@ import { shareBillBreakdown } from '../../lib/shareBill';
 import { Card, CardContent } from '../../components/ui/card';
 import { EmptyState } from '../../components/EmptyState';
 import type { Bill, BillItem } from '../../types/domain';
+import '../../styles/bento.css';
 import './HomeScreen.css';
+
+/** How many recent bills feed the sparkline. */
+const TREND_WINDOW = 6;
+
+interface TrendBill {
+  totalTl: number;
+  /** TL per device, keyed by itemId(). */
+  devices: Map<string, number>;
+}
+
+const itemId = (deviceKey: string | null, deviceName: string) => deviceKey ?? deviceName;
+
+function greetingKey() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return 'home.morning';
+  return hour >= 12 && hour < 18 ? 'home.day' : 'home.evening';
+}
 
 export function HomeScreen() {
   const { t, lang, number, percent, period, deviceName } = useI18n();
   const [latestBill, setLatestBill] = useState<Bill | null>(null);
   const [items, setItems] = useState<BillItem[]>([]);
-  const [previousTotal, setPreviousTotal] = useState<number | null>(null);
+  /** Newest first; [0] is the latest bill. */
+  const [trend, setTrend] = useState<TrendBill[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
   const [deviceDelta, setDeviceDelta] = useState<DeviceDeltaResult | null>(null);
   const [aiTip, setAiTip] = useState<string | null>(null);
   const [budgetTl, setBudgetTl] = useState<number | null>(null);
@@ -35,7 +60,7 @@ export function HomeScreen() {
         .from('bills')
         .select('id, period_month, total_tl, rate_tl_per_kwh, photo_url, ai_tip')
         .order('period_month', { ascending: false })
-        .limit(2);
+        .limit(TREND_WINDOW);
 
       if (billsError) throw billsError;
 
@@ -48,15 +73,25 @@ export function HomeScreen() {
           rateTlPerKwh: latest.rate_tl_per_kwh,
           photoUrl: latest.photo_url,
         });
-        setPreviousTotal(previous ? previous.total_tl : null);
         setAiTip(latest.ai_tip ?? null);
 
         const { data: billItems, error: itemsError } = await supabase
           .from('bill_items')
           .select('id, bill_id, device_key, device_name, watt, hours_per_week, monthly_kwh_raw, calibrated_tl, pct_share')
-          .in('bill_id', previous ? [latest.id, previous.id] : [latest.id]);
+          .in('bill_id', bills.map((b) => b.id));
 
         if (itemsError) throw itemsError;
+
+        setTrend(
+          bills.map((b) => ({
+            totalTl: b.total_tl,
+            devices: new Map(
+              (billItems ?? [])
+                .filter((row) => row.bill_id === b.id)
+                .map((row) => [itemId(row.device_key, row.device_name), row.calibrated_tl])
+            ),
+          }))
+        );
 
         const latestItems = (billItems ?? []).filter((row) => row.bill_id === latest.id);
         setItems(
@@ -104,123 +139,217 @@ export function HomeScreen() {
 
   const iconByKey = (key: string | null) => (key ? DEVICE_CATALOG.find((d) => d.key === key)?.iconKey ?? 'other' : 'other');
 
-  const delta =
-    latestBill && previousTotal ? ((latestBill.totalTl - previousTotal) / previousTotal) * 100 : null;
-  const heroTotal = useCountUp(latestBill ? Math.round(latestBill.totalTl) : 0);
+  const sortedItems = useMemo(() => [...items].sort((a, b) => b.calibratedTl - a.calibratedTl), [items]);
+  const selectedItem = items.find((it) => itemId(it.deviceKey, it.deviceName) === selected) ?? null;
+
+  // Everything in the bento grid follows the selected tile (whole bill or one device).
+  const amountIn = (b: TrendBill) => (selectedItem ? b.devices.get(selected!) : b.totalTl);
+  const currentTl = selectedItem ? selectedItem.calibratedTl : latestBill?.totalTl ?? 0;
+  const previousTl = trend[1] ? amountIn(trend[1]) ?? null : null;
+  const diffTl = previousTl !== null ? currentTl - previousTl : null;
+  const diffPct = previousTl ? (diffTl! / previousTl) * 100 : null;
+  const points = trend.map((b) => amountIn(b) ?? 0).reverse();
+  const rate = latestBill?.rateTlPerKwh || null;
+  const kwh = rate ? currentTl / rate : null;
+  const shownTotal = useCountUp(Math.round(currentTl));
+
+  const budgetState =
+    latestBill && budgetTl ? (latestBill.totalTl > budgetTl ? 'over' : latestBill.totalTl >= budgetTl * 0.8 ? 'warn' : 'ok') : null;
+
+  function deviceDiff(item: BillItem): number | null {
+    const before = trend[1]?.devices.get(itemId(item.deviceKey, item.deviceName));
+    return before === undefined ? null : Math.round(item.calibratedTl - before);
+  }
+
+  function fourthStat() {
+    if (selectedItem) {
+      return (
+        <div className="stat-card">
+          <span className="stat-card-label"><Target size={17} strokeWidth={1.8} />{t('home.share')}</span>
+          <strong>{percent(selectedItem.pctShare.toFixed(0))}</strong>
+          <span className="stat-card-note">{t('home.ofBill')}</span>
+        </div>
+      );
+    }
+    if (budgetState && budgetTl && latestBill) {
+      return (
+        <div className="stat-card">
+          <span className="stat-card-label"><Target size={17} strokeWidth={1.8} />{t('home.budget')}</span>
+          <strong>{percent(Math.round((latestBill.totalTl / budgetTl) * 100))}</strong>
+          <span className={'stat-card-note ' + (budgetState === 'ok' ? 'good' : budgetState)}>
+            {budgetState === 'over'
+              ? t('home.budgetOver', { amount: number(Math.ceil(latestBill.totalTl - budgetTl)) })
+              : t(budgetState === 'warn' ? 'home.budgetWarn' : 'home.budgetOk')}
+          </span>
+        </div>
+      );
+    }
+    return (
+      <div className="stat-card">
+        <span className="stat-card-label"><Target size={17} strokeWidth={1.8} />{t('home.unitPriceLabel')}</span>
+        <strong>{rate ? <>{number(rate, { maximumFractionDigits: 2 })} <small>TL</small></> : '–'}</strong>
+        <span className="stat-card-note">{t('home.perKwh')}</span>
+      </div>
+    );
+  }
 
   return (
     <div className="home-shell">
-      <div className="home-hero">
-        <div className="home-hero-glow" aria-hidden="true" />
-        <span className="home-eyebrow">
-          {latestBill ? period(latestBill.periodMonth) : t('home.thisMonth')}
-        </span>
-        {loading ? (
-          <div className="home-hero-skeleton" aria-hidden="true" />
-        ) : latestBill ? (
-          <>
-            <div className="home-hero-row">
-              <div className="home-hero-total mono">
-                {number(heroTotal)}
-                <span>TL</span>
-              </div>
-              {delta !== null && (
-                <span className={'home-delta' + (delta <= 0 ? ' down' : ' up')}>
-                  {delta <= 0 ? '↓' : '↑'} {percent(Math.abs(delta).toFixed(0))}
-                </span>
-              )}
-            </div>
-            {latestBill.rateTlPerKwh != null && (
-              <span className="home-hero-sub mono">
-                {t('home.unitPrice', { rate: number(latestBill.rateTlPerKwh, { maximumFractionDigits: 2 }) })}
-              </span>
-            )}
-          </>
-        ) : (
-          <h1 className="display home-hero-empty-title">Watt Payı</h1>
-        )}
-      </div>
+      <header className="home-head">
+        <span className="home-greeting">{t(greetingKey())}</span>
+        <h1>{t('home.title')}</h1>
+        <span className="home-period">{latestBill ? period(latestBill.periodMonth) : t('home.thisMonth')}</span>
+      </header>
 
-      <div className="home-card-wrap">
-        {loading ? (
-          <Card>
-            <CardContent>
-              <BillBreakdownSkeleton />
-            </CardContent>
-          </Card>
-        ) : error ? (
-          <Card className="home-card-anim">
-            <CardContent className="home-empty">
-              <div className="empty-icon-badge home-error-icon">
-                <WifiOff size={26} strokeWidth={1.6} />
+      {loading ? (
+        <Card>
+          <CardContent>
+            <BillBreakdownSkeleton />
+          </CardContent>
+        </Card>
+      ) : error ? (
+        <Card className="home-card-anim">
+          <CardContent className="home-empty">
+            <div className="empty-icon-badge home-error-icon">
+              <WifiOff size={26} strokeWidth={1.6} />
+            </div>
+            <p>{error}</p>
+            <button type="button" className="home-retry-btn" onClick={load}>
+              {t('home.retry')}
+            </button>
+          </CardContent>
+        </Card>
+      ) : !latestBill ? (
+        <Card className="home-card-anim">
+          <CardContent className="home-empty">
+            <EmptyState
+              icon={<Zap size={26} strokeWidth={1.6} />}
+              message={t('home.emptyMessage')}
+              actionTo="/add"
+              actionLabel={t('home.emptyAction')}
+            />
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          <div className="tile-strip" role="group" aria-label={t('home.filterAria')}>
+            <button type="button" className="tile" aria-pressed={!selectedItem} onClick={() => setSelected(null)}>
+              <LayoutGrid size={24} strokeWidth={2} />
+              <span>{t('home.all')}</span>
+            </button>
+            {sortedItems.map((it) => {
+              const id = itemId(it.deviceKey, it.deviceName);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="tile"
+                  aria-pressed={id === selected}
+                  onClick={() => setSelected(id)}
+                >
+                  <ApplianceVisual iconKey={iconByKey(it.deviceKey)} size={24} imageSize={34} />
+                  <span>{deviceName(it.deviceKey, it.deviceName)}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="bento home-card-anim">
+            <div className="stat-card stat-card--chart">
+              <span className="stat-card-label"><Zap size={17} className="stat-card-lime" fill="currentColor" strokeWidth={0} />{t('home.spend')}</span>
+              <strong>{number(shownTotal)} <small>TL</small></strong>
+              <span className="stat-card-note">{period(latestBill.periodMonth)}</span>
+              <Sparkline points={points} />
+            </div>
+
+            <div className="stat-card stat-card--glow">
+              <span className="stat-card-label"><TrendingUp size={17} className="stat-card-lime" strokeWidth={2.2} />{t('home.change')}</span>
+              <div className="stat-card-row">
+                <strong>
+                  {diffTl === null ? '–' : <>{diffTl > 0 ? '+' : ''}{number(Math.round(diffTl))} <small>TL</small></>}
+                </strong>
+                {diffPct !== null && (
+                  <span className={'delta-pill' + (diffPct > 0 ? ' up' : '')}>
+                    {percent(Math.abs(diffPct).toFixed(0))}
+                    {diffPct > 0 ? <ArrowUp size={12} strokeWidth={3} /> : <ArrowDown size={12} strokeWidth={3} />}
+                  </span>
+                )}
               </div>
-              <p>{error}</p>
-              <button type="button" className="home-retry-btn" onClick={load}>
-                {t('home.retry')}
-              </button>
-            </CardContent>
-          </Card>
-        ) : !latestBill ? (
-          <Card className="home-card-anim">
-            <CardContent className="home-empty">
-              <EmptyState
-                icon={<Zap size={26} strokeWidth={1.6} />}
-                message={t('home.emptyMessage')}
-                actionTo="/add"
-                actionLabel={t('home.emptyAction')}
-              />
-            </CardContent>
-          </Card>
-        ) : (
-          <>
-            {budgetTl !== null && (
-              <Card
-                className={
-                  'home-card-anim home-budget-card home-budget-' +
-                  (latestBill.totalTl >= budgetTl ? 'over' : latestBill.totalTl >= budgetTl * 0.8 ? 'warn' : 'ok')
+              <span className="stat-card-note">{t(diffTl === null ? 'home.noPrevious' : 'home.vsPrevious')}</span>
+            </div>
+
+            <div className="stat-card">
+              <span className="stat-card-label"><Gauge size={17} strokeWidth={1.8} />{t('home.usage')}</span>
+              <strong>{kwh === null ? '–' : <>{number(Math.round(kwh))} <small>kWh</small></>}</strong>
+              <span className="stat-card-note">
+                {selectedItem || !rate
+                  ? t('home.estimated')
+                  : t('home.unitPrice', { rate: number(rate, { maximumFractionDigits: 2 }) })}
+              </span>
+            </div>
+
+            {fourthStat()}
+          </div>
+
+          <section className="home-section">
+            <h2>{t('home.devices')}</h2>
+            <div className="home-devices home-scroll">
+              {sortedItems.map((it, i) => {
+                const name = deviceName(it.deviceKey, it.deviceName);
+                const diff = deviceDiff(it);
+                const DiffIcon = !diff ? Minus : diff > 0 ? ArrowUp : ArrowDown;
+                return (
+                  <Link
+                    key={itemId(it.deviceKey, it.deviceName)}
+                    to={`/history/${latestBill.id}`}
+                    className="home-device"
+                    style={{ '--i': i } as CSSProperties}
+                    aria-label={t('home.deviceDetail', { name })}
+                  >
+                    <ApplianceVisual iconKey={iconByKey(it.deviceKey)} size={40} imageSize={58} />
+                    <span className="home-device-name">{name}</span>
+                    <span className="home-device-tl">{number(Math.round(it.calibratedTl))} TL</span>
+                    <span className={'home-device-trend' + (i === 0 ? ' top' : '')} aria-hidden="true">
+                      <DiffIcon size={16} strokeWidth={2.4} />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
+          {aiTip && (
+            <Card className="home-card-anim home-tip-card">
+              <CardContent className="home-tip">
+                <div className="home-tip-icon">
+                  <Lightbulb size={18} strokeWidth={1.7} />
+                </div>
+                <p>{aiTip}</p>
+              </CardContent>
+            </Card>
+          )}
+
+          <section>
+            <div className="home-section-head">
+              <h2>{t('home.breakdown')}</h2>
+              <button
+                type="button"
+                className="home-share-btn"
+                aria-label={t('share.aria')}
+                onClick={() =>
+                  shareBillBreakdown(
+                    period(latestBill.periodMonth),
+                    latestBill.totalTl,
+                    items.map((it) => ({ ...it, deviceName: deviceName(it.deviceKey, it.deviceName) })),
+                    lang,
+                  )
                 }
               >
-                <CardContent className="home-budget">
-                  <div className="home-budget-head">
-                    <span className="home-budget-label">{t('home.budget')}</span>
-                    <span className="home-budget-values mono">
-                      {number(Math.round(latestBill.totalTl))} / {number(budgetTl)} TL
-                    </span>
-                  </div>
-                  <div className="home-budget-track">
-                    <div
-                      className="home-budget-fill"
-                      style={{ transform: `scaleX(${Math.min(1, latestBill.totalTl / budgetTl)})` }}
-                    />
-                  </div>
-                  {latestBill.totalTl > budgetTl && (
-                    <p className="home-budget-over-msg">
-                      <TriangleAlert size={14} strokeWidth={1.8} />
-                      {t('home.overBudget', { amount: Math.round(latestBill.totalTl - budgetTl) })}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-            )}
+                <Share2 size={18} strokeWidth={1.8} />
+              </button>
+            </div>
             <Card className="home-card-anim">
               <CardContent>
-                <div className="home-breakdown-header">
-                  <button
-                    type="button"
-                    className="home-share-btn"
-                    aria-label={t('share.aria')}
-                    onClick={() =>
-                      shareBillBreakdown(
-                        period(latestBill.periodMonth),
-                        latestBill.totalTl,
-                        items.map((it) => ({ ...it, deviceName: deviceName(it.deviceKey, it.deviceName) })),
-                        lang,
-                      )
-                    }
-                  >
-                    <Share2 size={15} strokeWidth={1.8} />
-                  </button>
-                </div>
                 <BillBreakdown totalTl={latestBill.totalTl} items={items} iconKeyFor={iconByKey} showTotal={false} />
                 {deviceDelta && (deviceDelta.increased || deviceDelta.decreased) && (
                   <div className="home-device-delta">
@@ -238,19 +367,9 @@ export function HomeScreen() {
                 )}
               </CardContent>
             </Card>
-            {aiTip && (
-              <Card className="home-card-anim home-tip-card">
-                <CardContent className="home-tip">
-                  <div className="home-tip-icon">
-                    <Lightbulb size={18} strokeWidth={1.7} />
-                  </div>
-                  <p>{aiTip}</p>
-                </CardContent>
-              </Card>
-            )}
-          </>
-        )}
-      </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }

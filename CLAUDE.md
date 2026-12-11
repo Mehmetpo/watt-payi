@@ -102,10 +102,10 @@ ProfileScreen's delete flow).
 ### Styling: token-driven CSS, not a component library skin
 
 Design tokens live in [tokens.css](src/styles/tokens.css) (`--accent`/`--coral`/`--good` +
-`-soft`/`-strong` variants, `--ink*`, `--surface*`, `--chart-1..8`) with a `prefers-color-scheme`
-dark override block. Comments in that file document *why* certain tokens (`--ink-faint`, `--coral`,
-`--good`, `--accent-button`) are deliberately darkened/pinned off the raw brand hue — for WCAG
-contrast reasons — don't "fix" them back to the brighter brand color.
+`-soft`/`-strong` variants, `--ink*`, `--surface*`, `--chart-1..8`). The app is **dark-only**
+(near-black ground, lime `--accent`); there is no light variant. Anything on a solid `--accent` fill
+must use `--on-accent` (black) — white on lime is unreadable. Comments in that file document *why*
+certain tokens are pinned for WCAG contrast.
 
 Two conventions coexist and are both intentional:
 - **`src/components/ui/*`** — shadcn-style atoms (`button`, `card`, `input`, `label`, `skeleton`,
@@ -126,8 +126,8 @@ Icons are `lucide-react` throughout — don't mix in another icon set.
 ### Routing/navigation shape
 
 Bottom nav ([BottomNav.tsx](src/components/BottomNav.tsx)) is a fixed tab bar with a sliding pill
-indicator (position measured via `getBoundingClientRect` in a `useLayoutEffect`) and a raised
-center FAB linking to `/add` that is not one of the tracked tabs. `BottomNav` renders as a sibling
+indicator (position measured via `getBoundingClientRect` in a `useLayoutEffect`) and a floating
+"add bill" pill linking to `/add` (hidden on `/add` itself) that is not one of the tracked tabs. `BottomNav` renders as a sibling
 of `<Routes>` in `AuthedShell`, so it stays visible on every route including `/add` — it doesn't
 hide itself inside the wizard. Screens: `/` (Home), `/history` + `/history/:billId` (list + detail),
 `/profile`, `/add` (wizard).

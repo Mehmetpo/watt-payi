@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { useState, type CSSProperties } from 'react';
+import { Check, ChevronRight, Plus, RotateCcw } from 'lucide-react';
 import { DEVICE_CATALOG, COMMON_DEVICE_KEYS, DEVICE_CATEGORIES } from '../../../data/deviceCatalog';
 import { ApplianceVisual } from '../../../components/ApplianceVisual';
 import { useI18n } from '../../../i18n/I18nContext';
@@ -7,101 +7,87 @@ import { useI18n } from '../../../i18n/I18nContext';
 export interface DevicesStepProps {
   selected: Set<string>;
   onToggle: (deviceKey: string) => void;
-  /** Devices from the last saved bill; the choice card only shows when > 0. */
-  savedCount?: number;
+  /** Watt values the user changed earlier; shown instead of the catalog default. */
+  wattOverrides: Map<string, number>;
+  /** Devices from the last saved bill; the shortcut card only shows when there are any. */
+  savedKeys?: string[];
   onUseSaved?: () => void;
   onStartFresh?: () => void;
 }
 
+const COMMON_ID = 'common';
+
 function findDevice(key: string) {
-  return DEVICE_CATALOG.find((d) => d.key === key)!;
+  return DEVICE_CATALOG.find((d) => d.key === key);
 }
 
-export function DevicesStep({ selected, onToggle, savedCount = 0, onUseSaved, onStartFresh }: DevicesStepProps) {
-  const { t, deviceName } = useI18n();
-  const [expanded, setExpanded] = useState<Set<string>>(
-    () => new Set(DEVICE_CATEGORIES.map((c) => c.id))
-  );
+export function DevicesStep({ selected, onToggle, wattOverrides, savedKeys = [], onUseSaved, onStartFresh }: DevicesStepProps) {
+  const { t, deviceName, number } = useI18n();
+  const [categoryId, setCategoryId] = useState(COMMON_ID);
 
-  function toggleCategory(id: string) {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function renderCard(key: string) {
-    const device = findDevice(key);
-    const on = selected.has(key);
-    return (
-      <div
-        key={key}
-        role="button"
-        tabIndex={0}
-        aria-pressed={on}
-        className={'device-card' + (on ? ' on' : '')}
-        onClick={() => onToggle(key)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onToggle(key);
-          }
-        }}
-      >
-        {on && (
-          <span className="device-card-check">
-            <Check size={11} strokeWidth={3} />
-          </span>
-        )}
-        <ApplianceVisual iconKey={device.iconKey} size={22} imageSize={34} />
-        <span>{deviceName(device.key, device.name)}</span>
-      </div>
-    );
-  }
+  const categories = [
+    { id: COMMON_ID, label: t('devices.common'), keys: COMMON_DEVICE_KEYS },
+    ...DEVICE_CATEGORIES.map((c) => ({ id: c.id, label: t(`deviceCategory.${c.id}`), keys: c.keys })),
+  ];
+  const active = categories.find((c) => c.id === categoryId) ?? categories[0];
 
   return (
     <div className="devices-step">
-      {savedCount > 0 && (
-        <div className="device-saved-choice">
-          <p>{t('devices.savedIntro', { n: savedCount })}</p>
-          <div className="device-saved-actions">
-            <button type="button" className="device-saved-btn primary" onClick={onUseSaved}>
-              {t('devices.useSaved')}
-            </button>
-            <button type="button" className="device-saved-btn" onClick={onStartFresh}>
-              {t('devices.startFresh')}
-            </button>
-          </div>
-        </div>
-      )}
-      <div className="device-section">
-        <h3 className="device-section-label">{t('devices.common')}</h3>
-        <div className="device-grid">{COMMON_DEVICE_KEYS.map(renderCard)}</div>
+      <div className="tile-strip device-cats" role="group" aria-label={t('devices.categories')}>
+        {categories.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className="tile"
+            aria-pressed={c.id === active.id}
+            onClick={(e) => {
+              setCategoryId(c.id);
+              e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' });
+            }}
+          >
+            <ApplianceVisual iconKey={findDevice(c.keys[0])?.iconKey ?? 'other'} size={24} imageSize={34} />
+            <span>{c.label}</span>
+          </button>
+        ))}
       </div>
 
-      {DEVICE_CATEGORIES.map((category) => {
-        const isOpen = expanded.has(category.id);
-        const selectedCount = category.keys.filter((k) => selected.has(k)).length;
-        return (
-          <div className="device-section" key={category.id}>
+      {savedKeys.length > 0 && (
+        <div className="device-saved">
+          <button type="button" className="add-row" onClick={onUseSaved}>
+            <RotateCcw size={21} strokeWidth={1.8} />
+            <span className="add-row-text">
+              {t('devices.useSaved')}
+              <small>{t('devices.savedIntro', { n: savedKeys.length })}</small>
+            </span>
+            <span className="add-row-go"><ChevronRight size={18} strokeWidth={2.2} /></span>
+          </button>
+          <button type="button" className="device-saved-fresh" onClick={onStartFresh}>{t('devices.startFresh')}</button>
+        </div>
+      )}
+
+      <div className="device-grid" key={active.id}>
+        {active.keys.map((key, i) => {
+          const device = findDevice(key)!;
+          const on = selected.has(key);
+          return (
             <button
+              key={key}
               type="button"
-              className="device-section-toggle"
-              aria-expanded={isOpen}
-              onClick={() => toggleCategory(category.id)}
+              aria-pressed={on}
+              className={'device-card' + (on ? ' on' : '')}
+              style={{ '--i': i } as CSSProperties}
+              onClick={() => onToggle(key)}
             >
-              <span className="device-section-label">
-                {t(`deviceCategory.${category.id}`)}
-                {selectedCount > 0 && <span className="device-section-count">{selectedCount}</span>}
+              <ApplianceVisual iconKey={device.iconKey} size={40} imageSize={58} />
+              <span className="device-card-name">{deviceName(device.key, device.name)}</span>
+              <span className="device-card-watt">{number(wattOverrides.get(key) ?? device.defaultWatt)} W</span>
+              <span className="device-card-mark" aria-hidden="true">
+                {on ? <Check size={16} strokeWidth={3} /> : <Plus size={16} strokeWidth={2.2} />}
               </span>
-              <ChevronDown size={16} strokeWidth={2} className={'device-section-chevron' + (isOpen ? ' open' : '')} />
             </button>
-            {isOpen && <div className="device-grid">{category.keys.map(renderCard)}</div>}
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }

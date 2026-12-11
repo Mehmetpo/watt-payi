@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Camera, TriangleAlert } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes } from 'react';
+import { Camera, ChevronRight, Gauge, Receipt, TriangleAlert, Zap } from 'lucide-react';
 import { captureBillPhoto, extractBillFromPhoto } from '../../../lib/billExtraction';
+import { Sparkline } from '../../../components/Sparkline';
 import { useI18n } from '../../../i18n/I18nContext';
 
 export interface BillStepValue {
@@ -12,6 +13,8 @@ export interface BillStepValue {
 }
 
 export interface BillStepProps {
+  /** Totals of earlier bills, newest first. */
+  pastTotals: number[];
   value: BillStepValue;
   onChange: (value: BillStepValue) => void;
 }
@@ -26,14 +29,56 @@ function looksOffRange(value: number, range: { min: number; max: number }) {
   return value > 0 && (value < range.min || value > range.max);
 }
 
+/**
+ * A decimal text field that accepts both "842,50" and "842.50". type="number"
+ * rejects the Turkish comma on iOS, so this keeps the typed text as a draft and
+ * reports the parsed number; the draft only resyncs when the value changes from
+ * outside (e.g. the bill photo fills it in).
+ */
+function DecimalInput({ value, onValue, comma, autoWidth, style, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
+  value: number | undefined;
+  onValue: (n: number) => void;
+  /** Show the decimal separator as a comma (Turkish). */
+  comma: boolean;
+  /** Size the field to its text, so a unit label can sit right after it. */
+  autoWidth?: boolean;
+}) {
+  const show = (n: number | undefined) => (n ? (comma ? String(n).replace('.', ',') : String(n)) : '');
+  const [draft, setDraft] = useState(show(value));
+  const parse = (s: string) => Number(s.replace(',', '.'));
+  useEffect(() => {
+    if ((value || 0) !== (parse(draft) || 0)) setDraft(show(value));
+  }, [value]);
+  // Separators are about a third of a digit wide in this font.
+  const seps = (draft.match(/[.,]/g) ?? []).length;
+  const width = autoWidth ? `${Math.max(draft.length - seps * 0.6, 1)}ch` : undefined;
+  return (
+    <input
+      {...rest}
+      style={{ ...style, width }}
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      value={draft}
+      onChange={(e) => {
+        const next = e.target.value.replace(/[^0-9.,]/g, '');
+        if (!/^\d*([.,]\d*)?$/.test(next)) return;
+        setDraft(next);
+        onValue(parse(next) || 0);
+      }}
+    />
+  );
+}
+
 function daysBetween(start: string | null, end: string | null): number | undefined {
   if (!start || !end) return undefined;
   const ms = Date.parse(end) - Date.parse(start);
   return Number.isFinite(ms) && ms > 0 ? Math.round(ms / 86_400_000) : undefined;
 }
 
-export function BillStep({ value, onChange }: BillStepProps) {
-  const { t } = useI18n();
+export function BillStep({ value, onChange, pastTotals }: BillStepProps) {
+  const { t, number, lang } = useI18n();
+  const comma = lang === 'tr';
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState<string | null>(null);
   const [justFilled, setJustFilled] = useState(false);
@@ -72,76 +117,86 @@ export function BillStep({ value, onChange }: BillStepProps) {
     }
   }
 
+  const filled = justFilled ? ' flash' : '';
+
   return (
-    <div>
+    <div className="bento">
       <button
         type="button"
-        className="add-photo-btn bill-in"
+        className="add-row bill-photo bill-in"
         style={{ '--i': 0 } as CSSProperties}
         onClick={handleCapture}
         disabled={reading}
       >
-        <Camera size={18} strokeWidth={1.7} />
-        {reading ? t('bill.reading') : t('bill.takePhoto')}
+        <Camera size={24} strokeWidth={1.8} />
+        <span className="add-row-text">
+          {reading ? t('bill.reading') : t('bill.takePhoto')}
+          <small>{t('bill.photoSub')}</small>
+        </span>
+        <span className="add-row-go"><ChevronRight size={18} strokeWidth={2.2} /></span>
       </button>
-      {readError && <p className="form-error">{readError}</p>}
-      <div className="add-field bill-in" style={{ '--i': 1 } as CSSProperties}>
-        <label htmlFor="billTl">{t('bill.amount')}</label>
-        <div className={'add-amount' + (justFilled ? ' flash' : '')}>
-          <input
+      {readError && <p className="form-error bill-full">{readError}</p>}
+
+      <div className={'stat-card stat-card--wide stat-card--glow bill-in' + filled} style={{ '--i': 1 } as CSSProperties}>
+        <label className="stat-card-label" htmlFor="billTl">
+          <Zap size={17} className="stat-card-lime" fill="currentColor" strokeWidth={0} />{t('bill.amount')}
+        </label>
+        <div className="bill-value bill-value--big">
+          <DecimalInput
             id="billTl"
-            type="number"
-            min={0}
-            value={value.billTl || ''}
-            onChange={(e) => onChange({ ...value, billTl: Number(e.target.value) })}
-            placeholder="2000"
+            autoWidth
+            comma={comma}
+            value={value.billTl}
+            onValue={(billTl) => onChange({ ...value, billTl })}
+            placeholder="0"
           />
-          <span className="unit">TL</span>
+          <span>TL</span>
         </div>
-        {looksOffRange(value.billTl, BILL_TL_RANGE) && (
+        {looksOffRange(value.billTl, BILL_TL_RANGE) ? (
           <p className="add-field-warning">
             <TriangleAlert size={13} strokeWidth={2} />
             {t('bill.amountWarning')}
           </p>
+        ) : pastTotals.length > 0 && (
+          <span className="stat-card-note">{t('bill.lastBill', { tl: number(Math.round(pastTotals[0])) })}</span>
         )}
+        <Sparkline points={pastTotals.slice(0, 6).reverse()} />
       </div>
-      <div className="add-field bill-in" style={{ '--i': 2 } as CSSProperties}>
-        <label htmlFor="rate">{t('bill.rate')}</label>
-        <div className={'add-amount' + (justFilled ? ' flash' : '')}>
-          <input
+
+      <div className={'stat-card stat-card--short bill-in' + filled} style={{ '--i': 2 } as CSSProperties}>
+        <label className="stat-card-label" htmlFor="rate"><Receipt size={17} strokeWidth={1.8} />{t('bill.rate')}</label>
+        <div className="bill-value">
+          <DecimalInput
             id="rate"
-            type="number"
-            min={0.1}
-            step={0.1}
-            value={value.ratePerKwh || ''}
-            onChange={(e) => onChange({ ...value, ratePerKwh: Number(e.target.value) })}
+            comma={comma}
+            value={value.ratePerKwh}
+            onValue={(ratePerKwh) => onChange({ ...value, ratePerKwh })}
           />
-          <span className="unit">TL / kWh</span>
         </div>
-        {looksOffRange(value.ratePerKwh, RATE_RANGE) && (
-          <p className="add-field-warning">
-            <TriangleAlert size={13} strokeWidth={2} />
-            {t('bill.rateWarning')}
-          </p>
-        )}
+        <span className="stat-card-note">TL / kWh</span>
       </div>
-      <div className="add-field bill-in" style={{ '--i': 3 } as CSSProperties}>
-        <label htmlFor="kwh">{t('bill.kwh')}</label>
-        <div className={'add-amount' + (justFilled ? ' flash' : '')}>
-          <input
+
+      <div className={'stat-card stat-card--short bill-in' + filled} style={{ '--i': 3 } as CSSProperties}>
+        <label className="stat-card-label" htmlFor="kwh"><Gauge size={17} strokeWidth={1.8} />{t('bill.kwh')}</label>
+        <div className="bill-value">
+          <DecimalInput
             id="kwh"
-            type="number"
-            min={0}
-            value={value.kwh || ''}
-            onChange={(e) => onChange({ ...value, kwh: Number(e.target.value) || undefined })}
-            placeholder={t('bill.kwhPlaceholder')}
+            comma={comma}
+            value={value.kwh}
+            onValue={(kwh) => onChange({ ...value, kwh: kwh || undefined })}
+            placeholder="–"
           />
-          <span className="unit">kWh</span>
         </div>
-        <p className="add-field-warning">
-          {t('bill.kwhHint')}
-        </p>
+        <span className="stat-card-note">kWh · {t('bill.kwhPlaceholder')}</span>
       </div>
+
+      {looksOffRange(value.ratePerKwh, RATE_RANGE) && (
+        <p className="add-field-warning bill-full">
+          <TriangleAlert size={13} strokeWidth={2} />
+          {t('bill.rateWarning')}
+        </p>
+      )}
+      <p className="result-note bill-full">{t('bill.kwhHint')}</p>
     </div>
   );
 }

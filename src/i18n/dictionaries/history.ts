@@ -1,6 +1,10 @@
 // History list and bill detail screens.
 export const tr = {
   'history.title': 'Geçmiş',
+  'history.count': '{n} fatura',
+  'history.risingTitle': 'Artışta olan cihazlar',
+  'history.risingMonths': '{months} ay',
+  'history.risingMore': '+{n} cihaz daha',
   'history.average': 'Ortalama',
   'history.highest': 'En yüksek',
   'history.lowest': 'En düşük',
@@ -12,6 +16,7 @@ export const tr = {
   'history.nudge': 'Trend grafiğini ve cihaz artış uyarılarını görmek için en az 3 fatura ekle.',
   'history.nudgeCta': '+ Fatura ekle',
 
+  'historyDetail.eyebrow': 'Fatura detayı',
   'historyDetail.loadError': 'Fatura yüklenemedi. Bağlantını kontrol edip tekrar dene.',
   'historyDetail.notFound': 'Bu fatura bulunamadı.',
   'historyDetail.backToHistory': 'Geçmişe dön',
@@ -20,6 +25,10 @@ export const tr = {
 
 export const en: Record<keyof typeof tr, string> = {
   'history.title': 'History',
+  'history.count': '{n} bills',
+  'history.risingTitle': 'Rising appliances',
+  'history.risingMonths': '{months} mo',
+  'history.risingMore': '+{n} more',
   'history.average': 'Average',
   'history.highest': 'Highest',
   'history.lowest': 'Lowest',
@@ -31,6 +40,7 @@ export const en: Record<keyof typeof tr, string> = {
   'history.nudge': 'Add at least 3 bills to see the trend chart and device increase alerts.',
   'history.nudgeCta': '+ Add bill',
 
+  'historyDetail.eyebrow': 'Bill details',
   'historyDetail.loadError': 'Couldn’t load this bill. Check your connection and try again.',
   'historyDetail.notFound': 'This bill couldn’t be found.',
   'historyDetail.backToHistory': 'Back to history',

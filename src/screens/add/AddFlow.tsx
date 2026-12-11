@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChartPie, Clock, Plug, ReceiptText, X } from 'lucide-react';
 import { BillStep, type BillStepValue } from './steps/BillStep';
 import { DevicesStep } from './steps/DevicesStep';
 import { UsageStep } from './steps/UsageStep';
@@ -12,17 +12,19 @@ import { DEVICE_CATALOG } from '../../data/deviceCatalog';
 import { supabase } from '../../lib/supabaseClient';
 import { useI18n } from '../../i18n/I18nContext';
 import { Button } from '../../components/ui/button';
+import '../../styles/bento.css';
 import './AddFlow.css';
 
 const OTHER_DEVICE_NAME = 'Diğer / Bilinmeyen Tüketim';
 const HISTORY_WINDOW = 12; // how many past bills feed the learned calibration
 
-const STEP_KEYS = ['add.step.bill', 'add.step.devices', 'add.step.usage', 'add.step.result'];
+const STEP_KEYS = ['bill', 'devices', 'usage', 'result'];
+const STEP_ICONS = [ReceiptText, Plug, Clock, ChartPie];
 
 export function AddFlow() {
   const navigate = useNavigate();
   const { t, lang, deviceName } = useI18n();
-  const stepLabels = STEP_KEYS.map((key) => t(key));
+  const stepLabels = STEP_KEYS.map((key) => t(`add.step.${key}`));
   const [step, setStep] = useState(0);
   const [furthest, setFurthest] = useState(0);
   const prevStepRef = useRef(0);
@@ -35,7 +37,14 @@ export function AddFlow() {
     prevStepRef.current = step;
     setStep(next);
     setFurthest((f) => Math.max(f, next));
+    if (next === 2) setUsageIndex(0);
+    window.scrollTo(0, 0);
   }
+
+  // The usage step shows one device at a time; the footer button walks through them.
+  const [usageIndex, setUsageIndex] = useState(0);
+  const chosenDevices = DEVICE_CATALOG.filter((d) => selectedDevices.has(d.key));
+  const usageHasNext = step === 2 && usageIndex < chosenDevices.length - 1;
 
   function toggleDevice(key: string) {
     setSelectedDevices((prev) => {
@@ -303,49 +312,67 @@ export function AddFlow() {
       <p aria-live="polite" className="sr-only">
         {t('add.stepOf', { n: step + 1, total: stepLabels.length, label: stepLabels[step] })}
       </p>
-      <div className="add-progress-head">
-        <span className="add-progress-label">{stepLabels[step]}</span>
-        <span className="add-progress-count mono">{step + 1} / {stepLabels.length}</span>
+      <div className="add-top">
+        <button
+          type="button"
+          className="add-round-btn"
+          aria-label={step > 0 ? t('add.back') : t('add.cancel')}
+          onClick={() => (step > 0 ? goToStep(step - 1) : navigate('/'))}
+        >
+          {step > 0 ? <ArrowLeft size={20} strokeWidth={2} /> : <X size={20} strokeWidth={2} />}
+        </button>
+        <div
+          className="add-steps"
+          role="tablist"
+          aria-label={t('add.steps')}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') {
+              const next = Math.min(step + 1, furthest);
+              if (next !== step) goToStep(next);
+            } else if (e.key === 'ArrowLeft' && step > 0) {
+              goToStep(step - 1);
+            }
+          }}
+        >
+          {stepLabels.map((label, i) => {
+            const Icon = STEP_ICONS[i];
+            return (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                aria-selected={i === step}
+                aria-label={t('add.stepAria', { n: i + 1, label })}
+                disabled={i > furthest}
+                className={'add-node' + (i < step ? ' done' : i === step ? ' active' : '')}
+                onClick={() => i !== step && goToStep(i)}
+              >
+                <Icon size={19} strokeWidth={2} />
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <div
-        className="add-progress"
-        role="tablist"
-        aria-label={t('add.steps')}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowRight') {
-            const next = Math.min(step + 1, furthest);
-            if (next !== step) goToStep(next);
-          } else if (e.key === 'ArrowLeft' && step > 0) {
-            goToStep(step - 1);
-          }
-        }}
-      >
-        {stepLabels.map((label, i) => (
-          <button
-            key={i}
-            type="button"
-            role="tab"
-            aria-selected={i === step}
-            aria-label={t('add.stepAria', { n: i + 1, label })}
-            disabled={i > furthest}
-            className={i < step ? 'done' : i === step ? 'active' : ''}
-            onClick={() => i !== step && goToStep(i)}
-          />
-        ))}
-      </div>
-      <div className="add-card">
+      <header className="add-head">
+        <span>{t('add.eyebrow', { n: step + 1, total: stepLabels.length })}</span>
+        <h1>{t(`add.title.${STEP_KEYS[step]}`)}</h1>
+      </header>
+      <div>
         <div key={step} className={'add-step-anim ' + (direction === 'forward' ? 'from-right' : 'from-left')}>
-          {step === 0 && <BillStep value={bill} onChange={setBill} />}
+          {step === 0 && <BillStep value={bill} onChange={setBill} pastTotals={billHistory.map((b) => b.billTl)} />}
           {step === 1 && <DevicesStep
               selected={selectedDevices}
               onToggle={toggleDevice}
-              savedCount={savedChoice === 'pending' ? savedDevices.length : 0}
+              wattOverrides={deviceOverrides}
+              savedKeys={savedChoice === 'pending' ? savedDevices.map((d) => d.key) : []}
               onUseSaved={useSavedDevices}
               onStartFresh={startFreshDevices}
             />}
           {step === 2 && (
             <UsageStep
-              selectedKeys={selectedDevices}
+              devices={chosenDevices}
+              index={usageIndex}
+              onIndexChange={setUsageIndex}
               usageByKey={usageByKey}
               overridesByKey={deviceOverrides}
               onChange={updateUsage}
@@ -369,33 +396,34 @@ export function AddFlow() {
           )}
         </div>
       </div>
-      <div className="add-row-btns">
-        {step > 0 ? (
-          <Button type="button" variant="outline" size="lg" className="h-12 flex-none" onClick={() => goToStep(step - 1)}>
-            {t('add.back')}
-          </Button>
-        ) : (
-          <Button type="button" variant="outline" size="lg" className="h-12 flex-none" onClick={() => navigate('/')}>
-            {t('add.cancel')}
-          </Button>
+      {saveError && <p className="form-error">{saveError}</p>}
+      <div className="add-dock">
+        {usageHasNext && (
+          <button type="button" className="add-skip" onClick={() => goToStep(3)}>
+            {t('add.toResult')}
+          </button>
         )}
         {step < stepLabels.length - 1 ? (
           <Button
             type="button"
             size="lg"
-            className="h-12 flex-1 text-base"
+            className="add-cta"
             disabled={(step === 0 && bill.billTl <= 0) || (step === 1 && selectedDevices.size === 0)}
-            onClick={() => goToStep(step + 1)}
+            onClick={() => (usageHasNext ? setUsageIndex(usageIndex + 1) : goToStep(step + 1))}
           >
-            {t('add.next')}
+            {usageHasNext ? t('add.nextDevice') : t('add.next')}
+            {step === 1 && selectedDevices.size > 0 && (
+              <span className="add-cta-count" aria-label={t('devices.selectedCount', { n: selectedDevices.size })}>{selectedDevices.size}</span>
+            )}
+            <ArrowRight size={19} strokeWidth={2.4} />
           </Button>
         ) : (
-          <Button type="button" size="lg" className="h-12 flex-1 text-base" disabled={saving} onClick={saveBill}>
+          <Button type="button" size="lg" className="add-cta" disabled={saving} onClick={saveBill}>
+            <Check size={19} strokeWidth={2.6} />
             {saving ? t('add.saving') : t('add.save')}
           </Button>
         )}
       </div>
-      {saveError && <p className="form-error">{saveError}</p>}
     </div>
   );
 }

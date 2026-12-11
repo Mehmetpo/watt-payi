@@ -4,9 +4,8 @@
 
 /* shadcn/ui semantic tokens, mapped onto this app's own tokens.css palette
    (see src/styles/tokens.css) so components pulled from shadcn/21st.dev
-   inherit the app's brand colors instead of generic defaults. Dark mode
-   is inherited for free since tokens.css already flips --bg/--ink/etc.
-   under prefers-color-scheme. */
+   inherit the app's brand colors instead of generic defaults. The app is
+   dark-only. */
 @theme inline {
   --color-background: var(--bg);
   --color-foreground: var(--ink);
@@ -15,7 +14,7 @@
   --color-popover: var(--surface);
   --color-popover-foreground: var(--ink);
   --color-primary: var(--accent);
-  --color-primary-foreground: #FFFFFF;
+  --color-primary-foreground: var(--on-accent);
   --color-secondary: var(--surface-sunken);
   --color-secondary-foreground: var(--ink);
   --color-muted: var(--surface-sunken);
@@ -23,14 +22,14 @@
   --color-accent: var(--accent-soft);
   --color-accent-foreground: var(--accent);
   --color-destructive: var(--coral);
-  --color-destructive-foreground: #FFFFFF;
+  --color-destructive-foreground: var(--on-accent);
   --color-border: var(--line);
   --color-input: var(--line);
   --color-ring: var(--accent);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-xl: 1.375rem;
   --radius-2xl: 1.25rem;
   --radius-hero: 2.125rem;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -62,19 +61,6 @@ body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-/* Fixed gradient layer behind all content — replaces `background-attachment:
-   fixed` on body, which janks / repaints on scroll in the Android WebView. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(1000px 560px at 100% -8%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
-    radial-gradient(800px 480px at -8% 108%, color-mix(in srgb, var(--coral) 9%, transparent), transparent 60%),
-    var(--bg);
-}
 h1, h2, h3, .display {
   font-family: 'Manrope', system-ui, sans-serif;
   font-size: 1.75rem;
@@ -82,7 +68,7 @@ h1, h2, h3, .display {
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
-.mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.mono { font-family: 'Manrope', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 button { font-family: inherit; }
 a { color: inherit; }
 

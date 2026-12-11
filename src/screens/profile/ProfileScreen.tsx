@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
-import { RotateCcw, WifiOff, TriangleAlert, PlayCircle } from 'lucide-react';
+import { Bell, ChevronRight, Languages, LogOut, PlayCircle, RotateCcw, Target, TriangleAlert, WifiOff } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { useOnboarding } from '../../contexts/OnboardingContext';
 import { useI18n } from '../../i18n/I18nContext';
@@ -181,7 +181,18 @@ export function ProfileScreen() {
 
   return (
     <div className="profile-shell">
-      <h1 className="display profile-in" style={{ '--i': 0 } as CSSProperties}>{t('profile.title')}</h1>
+      <header className="profile-head profile-in" style={{ '--i': 0 } as CSSProperties}>
+        <h1>{t('profile.title')}</h1>
+        {email && (
+          <div className="profile-account">
+            <span className="profile-avatar" aria-hidden="true">{email[0].toUpperCase()}</span>
+            <span className="profile-account-text">
+              <small>{t('profile.account')}</small>
+              {email}
+            </span>
+          </div>
+        )}
+      </header>
 
       {loading ? (
         <Card className="profile-card profile-in" style={{ '--i': 1 } as CSSProperties}>
@@ -211,16 +222,12 @@ export function ProfileScreen() {
       ) : (
         <Card className="profile-card profile-in" style={{ '--i': 1 } as CSSProperties}>
           <CardContent>
-            <div className="profile-field">
-              <Label>{t('profile.account')}</Label>
-              <span className="mono">{email}</span>
-            </div>
             <div className="profile-field profile-field-stack">
-              <Label id="reminderDayLabel">{t('profile.reminderDay')}</Label>
+              <Label id="reminderDayLabel"><span className="profile-icon"><Bell size={18} strokeWidth={1.8} /></span>{t('profile.reminderDay')}</Label>
               <DayOfMonthPicker value={reminderDay} onChange={saveReminderDay} labelId="reminderDayLabel" />
             </div>
             <div className="profile-field">
-              <Label htmlFor="budgetTl">{t('profile.budget')}</Label>
+              <Label htmlFor="budgetTl"><span className="profile-icon"><Target size={18} strokeWidth={1.8} /></span>{t('profile.budget')}</Label>
               <div className="profile-budget-input">
                 <Input
                   id="budgetTl"
@@ -242,7 +249,7 @@ export function ProfileScreen() {
       <Card className="profile-card profile-in" style={{ '--i': 2 } as CSSProperties}>
         <CardContent>
           <div className="profile-field profile-field-stack">
-            <Label id="languageLabel">{t('profile.language')}</Label>
+            <Label id="languageLabel"><span className="profile-icon"><Languages size={18} strokeWidth={1.8} /></span>{t('profile.language')}</Label>
             <div className="profile-lang-group" role="radiogroup" aria-labelledby="languageLabel">
               {LANGUAGE_OPTIONS.map((option) => (
                 <button
@@ -286,7 +293,7 @@ export function ProfileScreen() {
                     style={{ '--i': Math.min(i, 12) } as CSSProperties}
                   >
                     <div className="profile-device-icon">
-                      <ApplianceVisual iconKey={device.iconKey} size={17} imageSize={25} />
+                      <ApplianceVisual iconKey={device.iconKey} size={20} imageSize={30} />
                     </div>
                     <span>{deviceName(device.key, device.name)}</span>
                     {isOverridden && (
@@ -328,26 +335,18 @@ export function ProfileScreen() {
         </div>
       )}
 
-      <Button
-        variant="ghost"
-        size="lg"
-        className="w-full h-12 text-base profile-in"
-        style={{ '--i': 4 } as CSSProperties}
-        onClick={onboarding.show}
-      >
-        <PlayCircle strokeWidth={1.8} />
-        {t('profile.replayTour')}
-      </Button>
-
-      <Button
-        variant="outline"
-        size="lg"
-        className="w-full h-12 text-base profile-in"
-        style={{ '--i': 5 } as CSSProperties}
-        onClick={signOut}
-      >
-        {t('profile.signOut')}
-      </Button>
+      <Card className="profile-card profile-links profile-in" style={{ '--i': 4 } as CSSProperties}>
+        <button type="button" className="profile-link-row" onClick={onboarding.show}>
+          <span className="profile-icon"><PlayCircle size={18} strokeWidth={1.8} /></span>
+          {t('profile.replayTour')}
+          <ChevronRight size={18} strokeWidth={2} className="profile-link-go" />
+        </button>
+        <button type="button" className="profile-link-row" onClick={signOut}>
+          <span className="profile-icon"><LogOut size={18} strokeWidth={1.8} /></span>
+          {t('profile.signOut')}
+          <ChevronRight size={18} strokeWidth={2} className="profile-link-go" />
+        </button>
+      </Card>
 
       <PrivacyLink />
 

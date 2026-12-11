@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, FileX2, WifiOff, Share2 } from 'lucide-react';
+import { ArrowLeft, FileX2, Gauge, Share2, WifiOff, Zap } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { BillBreakdown } from '../../components/BillBreakdown';
 import { BillBreakdownSkeleton } from '../../components/BillBreakdownSkeleton';
@@ -9,13 +9,15 @@ import { useI18n } from '../../i18n/I18nContext';
 import { shareBillBreakdown } from '../../lib/shareBill';
 import { Card, CardContent } from '../../components/ui/card';
 import type { BillItem } from '../../types/domain';
+import '../../styles/bento.css';
 import './HistoryScreen.css';
 
 export function HistoryDetailScreen() {
-  const { t, lang, period } = useI18n();
+  const { t, lang, number, period } = useI18n();
   const { billId } = useParams<{ billId: string }>();
   const [periodMonth, setPeriodMonth] = useState<string | null>(null);
   const [totalTl, setTotalTl] = useState(0);
+  const [rate, setRate] = useState<number | null>(null);
   const [items, setItems] = useState<BillItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export function HistoryDetailScreen() {
     try {
       const { data: bill, error: billError } = await supabase
         .from('bills')
-        .select('total_tl, period_month')
+        .select('total_tl, period_month, rate_tl_per_kwh')
         .eq('id', billId)
         .single();
 
@@ -44,6 +46,7 @@ export function HistoryDetailScreen() {
       }
       setTotalTl(bill.total_tl);
       setPeriodMonth(bill.period_month);
+      setRate(bill.rate_tl_per_kwh || null);
 
       const { data: billItems, error: itemsError } = await supabase
         .from('bill_items')
@@ -81,13 +84,13 @@ export function HistoryDetailScreen() {
   return (
     <div className="history-shell">
       <div className="history-detail-topbar">
-        <Link to="/history" className="history-back">
-          <ArrowLeft size={15} strokeWidth={1.8} /> {t('history.title')}
+        <Link to="/history" className="history-round-btn" aria-label={t('historyDetail.backToHistory')}>
+          <ArrowLeft size={20} strokeWidth={2} />
         </Link>
         {!loading && !error && !notFound && (
           <button
             type="button"
-            className="history-share-btn"
+            className="history-round-btn"
             aria-label={t('share.aria')}
             onClick={() =>
               shareBillBreakdown(
@@ -98,10 +101,30 @@ export function HistoryDetailScreen() {
               )
             }
           >
-            <Share2 size={16} strokeWidth={1.8} />
+            <Share2 size={18} strokeWidth={1.8} />
           </button>
         )}
       </div>
+      {!loading && !error && !notFound && (
+        <>
+          <header className="history-in">
+            <span className="history-eyebrow">{t('historyDetail.eyebrow')}</span>
+            <h1>{periodMonth && period(periodMonth)}</h1>
+          </header>
+          <div className="bento history-in">
+            <div className="stat-card stat-card--glow stat-card--short">
+              <span className="stat-card-label">
+                <Zap size={17} className="stat-card-lime" fill="currentColor" strokeWidth={0} />{t('home.spend')}
+              </span>
+              <strong>{number(Math.round(totalTl))} <small>TL</small></strong>
+            </div>
+            <div className="stat-card stat-card--short">
+              <span className="stat-card-label"><Gauge size={17} strokeWidth={1.8} />{t('home.usage')}</span>
+              <strong>{rate ? <>{number(Math.round(totalTl / rate))} <small>kWh</small></> : '–'}</strong>
+            </div>
+          </div>
+        </>
+      )}
       <Card>
         <CardContent>
           {loading ? (
@@ -125,7 +148,7 @@ export function HistoryDetailScreen() {
               <Link to="/history">{t('historyDetail.backToHistory')}</Link>
             </div>
           ) : (
-            <BillBreakdown totalTl={totalTl} items={items} iconKeyFor={iconByKey} />
+            <BillBreakdown totalTl={totalTl} items={items} iconKeyFor={iconByKey} showTotal={false} />
           )}
         </CardContent>
       </Card>

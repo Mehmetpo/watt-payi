@@ -33,7 +33,7 @@
 .att-btn {
   width: 100%; min-height: 2.75rem; margin-top: 1rem; border: 0;
   border-radius: var(--radius-lg);
-  background: var(--accent-button); color: #fff;
+  background: var(--accent-button); color: var(--on-accent);
   font-family: inherit; font-weight: 700; font-size: .95rem; cursor: pointer;
   transition: transform var(--dur-fast) var(--ease-out);
 }

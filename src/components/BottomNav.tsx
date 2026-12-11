@@ -77,9 +77,12 @@ export function BottomNav() {
       )}
       {TABS.map(renderTab)}
 
-      <NavLink to="/add" aria-label={t('nav.addBill')} className="bottom-nav__fab">
-        <Plus size={24} strokeWidth={2.2} />
-      </NavLink>
+      {location.pathname !== '/add' && (
+        <NavLink to="/add" className="bottom-nav__cta">
+          <Plus size={20} strokeWidth={2.4} />
+          {t('nav.addBill')}
+        </NavLink>
+      )}
 
       {TABS_RIGHT.map(renderTab)}
     </nav>

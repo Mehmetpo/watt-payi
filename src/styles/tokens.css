@@ -1,44 +1,46 @@
+/* Dark-only theme: near-black ground, charcoal cards, a single lime accent.
+   There is deliberately no light variant — native chrome is pinned to dark too
+   (capacitor.config.ts SystemBars, ios Info.plist UIUserInterfaceStyle). */
 :root {
-  --bg: #F6F4FC;
-  --surface: #FFFFFF;
-  --surface-sunken: #F1F1F6;
-  --ink: #191A23;
-  --ink-muted: #6B6F80;
-  /* --ink-faint, --coral and --good are tuned a shade darker than a pure
-     brand swatch would be: at full brightness they read under 3:1 against
-     white/--surface (and under --coral-soft/--good-soft too), which fails
-     for real text/icon use (nav labels, error copy, delta badges). These
-     values keep the same hue while clearing ~4.5:1 on plain surfaces and
-     ~4:1+ on their tinted -soft backgrounds. */
-  --ink-faint: #82869A;
-  --accent: #6D5EF0;
-  --accent-soft: #ECE9FE;
-  --accent-strong: #4A3FCF;
-  --coral: #D63B3B;
-  --coral-soft: #FFE7E7;
-  --good: #128268;
-  --good-soft: #E2F8F2;
-  --line: #E4E4EC;
-  --shadow: 0 2px 4px color-mix(in srgb, var(--accent) 8%, rgba(25,26,35,.06)), 0 16px 32px -14px color-mix(in srgb, var(--accent) 30%, rgba(25,26,35,.22));
-  --hero-gradient: linear-gradient(135deg, var(--accent) 0%, #8F7FF5 55%, var(--coral) 130%);
-
-  /* Extra qualitative hues for multi-series charts (device breakdown donut).
-     --chart-1/2/3 intentionally equal --accent/--coral/--good so the chart
-     and the rest of the UI share the same top colors. */
-  /* Solid accent fills with white text (buttons, filled chips/badges) need
-     their own token: --accent is tuned bright for text/icon legibility on
-     dark surfaces, which fails WCAG AA (4.5:1) as a background under white
-     text in dark mode. --accent-button stays at the light-mode accent value
-     in both themes, since that value already clears 4.5:1 against white. */
+  color-scheme: dark;
+  --bg: #0B0C0E;
+  --surface: #191A1D;
+  /* Wells, tracks and round icon buttons: one step LIGHTER than a card. */
+  --surface-sunken: #26282C;
+  --ink: #FFFFFF;
+  --ink-muted: #A6A9B0;
+  /* Faintest text still has to clear 4.5:1 on --surface; don't darken it. */
+  --ink-faint: #8D9097;
+  --accent: #DDF730;
+  /* Olive tint for selected wells / badges, readable under --accent text. */
+  --accent-soft: #2B3012;
+  --accent-strong: #EDFF85;
+  /* Text/icons on a solid --accent fill. Lime is very bright, so white on it is
+     ~1.2:1 — every accent-filled control must use this instead of #fff. */
+  --on-accent: #0B0C0E;
   --accent-button: var(--accent);
+  /* The one selected lime tile per screen: a hint of light, not a glow. */
+  --neon-fill: linear-gradient(180deg, #E6FA5C, var(--accent) 65%);
+  --neon-shadow: 0 8px 24px -10px rgba(221, 247, 48, .4);
+  --coral: #FF7D73;
+  --coral-soft: #351C1B;
+  --good: #7FE0A0;
+  --good-soft: #14301F;
+  /* Second stop of the highlight-card border (lime -> blue). */
+  --accent-blue: #1F7AF0;
+  --line: #2A2C30;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 28px -14px rgba(0,0,0,.6);
+  --hero-gradient: linear-gradient(140deg, var(--accent-strong) 0%, var(--accent) 60%);
+
+  /* Extra qualitative hues for multi-series charts (device breakdown donut). */
   --chart-1: var(--accent);
-  --chart-2: var(--coral);
-  --chart-3: var(--good);
-  --chart-4: #E0A83F;
-  --chart-5: #3F8FE0;
-  --chart-6: #B85AC9;
-  --chart-7: #5AC98F;
-  --chart-8: #C97A3F;
+  --chart-2: #4A9BFF;
+  --chart-3: #4FD1A5;
+  --chart-4: #F2B84B;
+  --chart-5: #B58CFF;
+  --chart-6: #FF8F6B;
+  --chart-7: #F58AC0;
+  --chart-8: #8D9097;
 
   /* Bottom-nav clearance. --bottom-nav-h is the opaque nav-bar body height
      (a touch above what its padding + 44px touch targets actually render at);
@@ -47,8 +49,7 @@
      app-wide AdMob banner (published by the ad controller; 0px on web / before
      it fills) — the nav sits on top of it, so it counts toward clearance.
      Every screen shell reserves --content-bottom-pad so its last row clears
-     banner + nav — the extra 2.5rem also covers the centre FAB, which pokes
-     ~20px above the bar.
+     banner + nav — the extra 5rem covers the "add bill" pill floating above.
      On Android, Capacitor's SystemBars injects --safe-area-inset-bottom (0 when
      it has already padded the WebView above the system bar, the real inset
      when the WebView is edge-to-edge) — env() is unreliable on Android
@@ -57,48 +58,5 @@
   --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --nav-float-gap: 0px;
   --bottom-nav-h: 4.25rem;
-  --content-bottom-pad: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--ad-banner-height, 0px) + var(--nav-float-gap) + 2.5rem);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* "Midnight ledger": a deep, slightly blue-violet ink rather than a
-       neutral grey. Elevation is carried by LIGHTNESS + a visible --line,
-       not by shadow (shadows barely register on a near-black ground):
-       --surface sits above --bg, --surface-sunken recesses below it. */
-    --bg: #111119;
-    --surface: #1B1B25;
-    --surface-sunken: #0C0C14;
-    --ink: #ECECF3;
-    --ink-muted: #9EA1B4;
-    /* Same rationale as the light-mode note: --ink-faint / --coral / --good
-       are pulled toward mid-tone so they clear ~3.5:1 on --surface and their
-       own -soft fills (nav labels, error copy, delta badges). */
-    --ink-faint: #6C6F84;
-    --accent: #9E90FF;
-    /* A real tinted violet well, not a muddy near-black — used behind the
-       active nav pill and on chips, so it has to read as "accent", faintly. */
-    --accent-soft: #262041;
-    --accent-strong: #D0C8FF;
-    /* Solid-fill accent under white text: keep the light-mode value, which
-       already clears 4.5:1 on white (the brighter --accent does not). */
-    --accent-button: #6D5EF0;
-    --coral: #FF8C8C;
-    --coral-soft: #341F26;
-    --good: #46D7AE;
-    --good-soft: #123029;
-    --line: #2A2A3A;
-    /* Honest near-black shadow — no accent tint (that reads as a purple
-       smear on dark). Elevation is mostly --line + --surface lightness. */
-    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 28px -12px rgba(0,0,0,.55);
-    /* A moody twilight, not the light-mode candy gradient: deep indigo →
-       plum, dark enough to keep the hero's white text at ~11:1. */
-    --hero-gradient: linear-gradient(140deg, #2A2350 0%, #3B2F63 45%, #4A2E52 100%);
-
-    --chart-4: #F0C065;
-    --chart-5: #6FADFF;
-    --chart-6: #D485E8;
-    --chart-7: #7EE0AC;
-    --chart-8: #E0985A;
-  }
+  --content-bottom-pad: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--ad-banner-height, 0px) + var(--nav-float-gap) + 5rem);
 }

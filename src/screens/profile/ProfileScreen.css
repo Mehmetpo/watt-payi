@@ -1,6 +1,36 @@
-.profile-shell { max-width: 640px; margin: 0 auto; padding: calc(1.5rem + var(--safe-top)) 1.25rem var(--content-bottom-pad); }
-.profile-shell h1 { margin: 0 0 1.1rem; }
-.profile-card { margin-bottom: 1rem; }
+.profile-shell { max-width: 640px; margin: 0 auto; padding: calc(1.75rem + var(--safe-top)) 1.25rem var(--content-bottom-pad); }
+.profile-head { margin-bottom: .75rem; }
+.profile-head h1 { margin: 0 0 1.1rem; font-size: 2.1rem; letter-spacing: -0.03em; line-height: 1.15; }
+.profile-account {
+  display: flex; align-items: center; gap: .9rem; padding: 1rem; border: 1.5px solid transparent; border-radius: 1.5rem;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(165deg, var(--accent) 5%, var(--accent-blue) 85%) border-box;
+}
+.profile-avatar {
+  flex: none; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--surface-sunken); color: var(--accent);
+  display: flex; align-items: center; justify-content: center; font-family: 'Manrope', system-ui, sans-serif; font-size: 1.4rem; font-weight: 800;
+}
+.profile-account-text { min-width: 0; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
+.profile-account-text small { display: block; color: var(--ink-muted); font-size: .8rem; font-weight: 500; }
+.profile-card { margin-bottom: .75rem; border-radius: 1.5rem; }
+.profile-card [data-slot='label'] { gap: .75rem; font-size: .95rem; font-weight: 600; }
+.profile-card [data-slot='card-title'] { font-size: 1.1rem; font-weight: 700; }
+.profile-card [data-slot='input'] { height: 2.75rem; border-color: transparent; border-radius: 999px; background: var(--surface-sunken); font-size: .95rem; font-weight: 700; }
+.profile-card [data-slot='input']:focus-visible { border-color: var(--accent); }
+.profile-icon {
+  flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--surface-sunken); color: var(--ink);
+  display: flex; align-items: center; justify-content: center;
+}
+.profile-links { padding: .4rem 0; gap: 0; }
+.profile-link-row {
+  display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3.75rem; padding: .5rem 1rem;
+  border: 0; background: transparent; color: var(--ink); font-size: .95rem; font-weight: 600; text-align: left; cursor: pointer;
+}
+.profile-link-row + .profile-link-row { box-shadow: inset 0 1px var(--line); }
+.profile-link-row:active { background: var(--surface-sunken); }
+.profile-link-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 1.25rem; }
+.profile-link-go { margin-left: auto; color: var(--ink-faint); }
 
 .profile-in {
   animation: profile-in var(--dur-slow) var(--ease-out) backwards;
@@ -18,20 +48,20 @@
 .profile-field { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; gap: 1rem; }
 .profile-field:last-child { margin-bottom: 0; }
 .profile-field-stack { flex-direction: column; align-items: stretch; gap: .6rem; }
-.profile-num-input { width: 4.5rem; text-align: center; font-family: 'IBM Plex Mono', monospace; }
+.profile-num-input { width: 4.5rem; text-align: center; font-family: 'Manrope', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .profile-budget-input { display: flex; align-items: center; gap: .5rem; }
 .profile-budget-input .profile-num-input { width: 5.5rem; text-align: right; }
 .profile-device-row { display: flex; align-items: center; gap: .7rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
 .profile-device-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .profile-device-row:first-child { padding-top: 0; }
 .profile-device-icon {
-  width: 30px; height: 30px; border-radius: var(--radius-md); background: var(--surface-sunken);
+  width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--surface-sunken);
   display: flex; align-items: center; justify-content: center; color: var(--ink-muted); flex: none;
 }
-.profile-device-row span { flex: 1; font-size: .85rem; font-weight: 600; }
+.profile-device-row span { flex: 1; font-size: .92rem; font-weight: 600; }
 .profile-watt-input { width: 4.75rem; text-align: right; }
 .profile-watt-reset {
-  width: 2rem; height: 2rem; border-radius: 50%; border: 0; background: var(--surface-sunken);
+  width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 0; background: var(--surface-sunken);
   color: var(--ink-faint); display: flex; align-items: center; justify-content: center; cursor: pointer;
   flex: none; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
@@ -51,14 +81,14 @@
 @media (prefers-reduced-motion: reduce) { .profile-devices-toggle { transition: none; } }
 
 .profile-lang-group {
-  display: flex; gap: .25rem; padding: .25rem; background: var(--surface-sunken); border-radius: var(--radius-lg);
+  display: flex; gap: .25rem; padding: .25rem; background: var(--surface-sunken); border-radius: 999px;
 }
 .profile-lang-option {
   flex: 1; border: 0; background: transparent; color: var(--ink-muted); font-family: inherit;
-  font-size: .82rem; font-weight: 700; padding: .55rem .4rem; border-radius: var(--radius-md); cursor: pointer;
+  font-size: .84rem; font-weight: 600; min-height: 2.75rem; padding: .55rem .4rem; border-radius: 999px; cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.profile-lang-option[aria-checked='true'] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.profile-lang-option[aria-checked='true'] { background: #3A3D44; color: var(--ink); }
 .profile-lang-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .profile-lang-option { transition: none; } }
 
@@ -66,7 +96,7 @@
 .profile-error p { margin: 0 0 .25rem; }
 .profile-error-icon { background: var(--coral-soft); color: var(--coral); }
 .profile-retry-btn {
-  display: inline-block; margin-top: .75rem; background: var(--accent-button); color: #fff; border: 0;
+  display: inline-block; margin-top: .75rem; background: var(--accent-button); color: var(--on-accent); border: 0;
   padding: .65rem 1.1rem; border-radius: var(--radius-lg); font-weight: 700; font-family: inherit;
   font-size: .85rem; cursor: pointer;
   transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
