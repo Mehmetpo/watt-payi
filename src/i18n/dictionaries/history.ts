@@ -21,6 +21,13 @@ export const tr = {
   'historyDetail.notFound': 'Bu fatura bulunamadı.',
   'historyDetail.backToHistory': 'Geçmişe dön',
   'historyDetail.thisMonth': 'Bu ayki',
+  'historyDetail.delete': 'Faturayı sil',
+  'historyDetail.deleteWarning': '{month} faturası ve cihaz dağılımı kalıcı olarak silinecek. Bu geri alınamaz.',
+  'historyDetail.deleteCancel': 'Vazgeç',
+  'historyDetail.holdToDelete': 'Silmek için basılı tut',
+  'historyDetail.holdingDelete': 'Bırakma…',
+  'historyDetail.deleting': 'Siliniyor...',
+  'historyDetail.deleteError': 'Fatura silinemedi, tekrar dene.',
 };
 
 export const en: Record<keyof typeof tr, string> = {
@@ -45,4 +52,11 @@ export const en: Record<keyof typeof tr, string> = {
   'historyDetail.notFound': 'This bill couldn’t be found.',
   'historyDetail.backToHistory': 'Back to history',
   'historyDetail.thisMonth': 'current month',
+  'historyDetail.delete': 'Delete bill',
+  'historyDetail.deleteWarning': 'The {month} bill and its appliance breakdown will be deleted for good. This can’t be undone.',
+  'historyDetail.deleteCancel': 'Cancel',
+  'historyDetail.holdToDelete': 'Hold to delete',
+  'historyDetail.holdingDelete': 'Keep holding…',
+  'historyDetail.deleting': 'Deleting...',
+  'historyDetail.deleteError': 'Couldn’t delete the bill, try again.',
 };

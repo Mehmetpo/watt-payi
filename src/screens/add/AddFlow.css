@@ -23,10 +23,22 @@
 
 /* Floats over the content exactly where Home's "add bill" pill sits. */
 .add-dock {
-  position: sticky; z-index: 5; display: flex; justify-content: center; gap: .6rem; margin-top: 1.75rem; pointer-events: none;
+  position: sticky; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: .5rem; margin-top: 1.75rem; pointer-events: none;
   bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--ad-banner-height, 0px) + .75rem);
 }
-.add-dock > * { pointer-events: auto; }
+.add-dock-row { display: flex; justify-content: center; gap: .6rem; }
+.add-dock-row > * { pointer-events: auto; }
+/* Fade the scrolling content out under the floating buttons so they never sit on
+   legible text (device names, list rows). */
+.add-dock::before {
+  content: ''; position: absolute; z-index: -1; left: -1.25rem; right: -1.25rem; top: -2.5rem;
+  bottom: calc(-1 * (var(--bottom-nav-h) + var(--safe-bottom) + var(--ad-banner-height, 0px) + .75rem));
+  background: linear-gradient(to bottom, transparent, var(--bg) 3.25rem);
+}
+.add-dock-hint {
+  margin: 0; padding: .35rem .8rem; border-radius: 999px; background: var(--surface);
+  color: var(--ink-muted); font-size: .8rem; font-weight: 600; text-align: center;
+}
 .add-cta.add-cta, .add-skip { min-height: 3.25rem; height: 3.25rem; padding: 0 1.5rem; border: 0; border-radius: 999px; font: inherit; font-size: .98rem; font-weight: 700; box-shadow: 0 10px 28px rgba(0, 0, 0, .55); cursor: pointer; }
 .add-cta.add-cta { gap: .5rem; background: var(--accent); color: var(--on-accent); }
 .add-cta.add-cta:disabled { background: var(--surface-sunken); color: var(--ink-faint); opacity: 1; }
@@ -70,7 +82,24 @@
 
 
 /* ---- 1 Bill ---- */
-.bill-photo, .bill-full { grid-column: 1 / -1; }
+.bill-photo, .bill-full, .bill-month { grid-column: 1 / -1; }
+
+/* Bill month: label + value, with prev/next round buttons on the right. */
+.bill-month {
+  display: flex; align-items: center; gap: .9rem; min-height: 4.25rem; padding: .6rem .7rem .6rem 1rem;
+  border: 1px solid #222428; border-radius: 1.5rem; background: var(--surface); color: var(--ink-faint);
+}
+.bill-month.taken { border-color: color-mix(in srgb, var(--coral) 55%, transparent); }
+.bill-month-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bill-month-text small { font-size: .75rem; font-weight: 600; color: var(--ink-muted); }
+.bill-month-text strong { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+.bill-month-btn {
+  flex: none; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-sunken); color: var(--ink); cursor: pointer;
+}
+.bill-month-btn:disabled { color: #55585F; cursor: default; }
+.bill-month-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .bill-full.bill-full { margin: 0; }
 .bill-value { display: flex; align-items: baseline; gap: .35rem; margin-top: .4rem; position: relative; z-index: 1; font-family: 'Manrope', system-ui, sans-serif; }
 .bill-value input {
@@ -208,3 +237,18 @@
   .add-success-icon { animation: none; }
 }
 .result-top-name { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+
+/* Leave-the-wizard confirmation. */
+.add-leave {
+  margin: -.25rem 0 1.1rem; padding: 1rem 1.1rem; border-radius: 1.5rem; background: var(--surface);
+  border: 1px solid #222428; animation: bill-in var(--dur-base) var(--ease-out);
+}
+.add-leave p { margin: 0 0 .75rem; font-size: .9rem; font-weight: 600; line-height: 1.4; }
+.add-leave-actions { display: flex; gap: .6rem; }
+.add-leave-stay, .add-leave-go {
+  flex: 1; min-height: 2.75rem; border: 0; border-radius: 999px; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer;
+}
+.add-leave-stay { background: var(--accent); color: var(--on-accent); }
+.add-leave-go { background: var(--surface-sunken); color: var(--coral); }
+.add-leave-stay:focus-visible, .add-leave-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .add-leave { animation: none; } }

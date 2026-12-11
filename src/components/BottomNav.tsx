@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Home, History, Plus, CircleUserRound } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import { navGuardBlocks } from '../lib/navGuard';
 import './BottomNav.css';
 
 const TABS = [
@@ -59,6 +60,9 @@ export function BottomNav() {
           else itemRefs.current.delete(to);
         }}
         className={({ isActive }) => 'bottom-nav__item' + (isActive ? ' active' : '')}
+        onClick={(e) => {
+          if (navGuardBlocks(to)) e.preventDefault();
+        }}
       >
         <Icon className="bottom-nav__icon" size={22} strokeWidth={1.7} />
         <span className="bottom-nav__label">{t(labelKey)}</span>
@@ -67,7 +71,7 @@ export function BottomNav() {
   }
 
   return (
-    <nav className="bottom-nav" ref={navRef}>
+    <nav className={'bottom-nav' + (location.pathname !== '/add' ? ' bottom-nav--with-cta' : '')} ref={navRef}>
       {pillRect && (
         <span
           className="bottom-nav__pill"

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, FileX2, Gauge, Share2, WifiOff, Zap } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, FileX2, Gauge, Share2, Trash2, TriangleAlert, WifiOff, Zap } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { BillBreakdown } from '../../components/BillBreakdown';
 import { BillBreakdownSkeleton } from '../../components/BillBreakdownSkeleton';
@@ -8,6 +8,7 @@ import { DEVICE_CATALOG } from '../../data/deviceCatalog';
 import { useI18n } from '../../i18n/I18nContext';
 import { shareBillBreakdown } from '../../lib/shareBill';
 import { Card, CardContent } from '../../components/ui/card';
+import { HoldToConfirmButton } from '../../components/HoldToConfirmButton';
 import type { BillItem } from '../../types/domain';
 import '../../styles/bento.css';
 import './HistoryScreen.css';
@@ -22,6 +23,24 @@ export function HistoryDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const navigate = useNavigate();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function deleteBill() {
+    if (!billId) return;
+    setDeleting(true);
+    setDeleteError(null);
+    // bill_items rows go with it (on delete cascade).
+    const { error: delError } = await supabase.from('bills').delete().eq('id', billId);
+    if (delError) {
+      setDeleting(false);
+      setDeleteError(t('historyDetail.deleteError'));
+      return;
+    }
+    navigate('/history', { replace: true });
+  }
 
   const load = useCallback(async () => {
     if (!billId) return;
@@ -152,6 +171,35 @@ export function HistoryDetailScreen() {
           )}
         </CardContent>
       </Card>
+
+      {!loading && !error && !notFound && (
+        <div className="history-danger">
+          {!confirmingDelete ? (
+            <button type="button" className="history-delete-link" onClick={() => setConfirmingDelete(true)}>
+              <Trash2 size={16} strokeWidth={1.9} aria-hidden="true" />
+              {t('historyDetail.delete')}
+            </button>
+          ) : (
+            <div className="history-delete-confirm" role="group" aria-label={t('historyDetail.delete')}>
+              <TriangleAlert size={18} strokeWidth={1.8} aria-hidden="true" />
+              <p>{t('historyDetail.deleteWarning', { month: periodMonth ? period(periodMonth) : '' })}</p>
+              <div className="history-delete-actions">
+                <button type="button" className="history-delete-cancel" onClick={() => setConfirmingDelete(false)} disabled={deleting}>
+                  {t('historyDetail.deleteCancel')}
+                </button>
+                <HoldToConfirmButton
+                  className="history-hold-delete"
+                  onConfirm={deleteBill}
+                  disabled={deleting}
+                  idleLabel={deleting ? t('historyDetail.deleting') : t('historyDetail.holdToDelete')}
+                  holdingLabel={t('historyDetail.holdingDelete')}
+                />
+              </div>
+            </div>
+          )}
+          {deleteError && <p className="form-error" role="alert">{deleteError}</p>}
+        </div>
+      )}
     </div>
   );
 }

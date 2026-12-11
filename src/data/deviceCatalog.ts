@@ -64,6 +64,14 @@ export const DEVICE_CATALOG: DeviceCatalogEntry[] = [
 // suggest additions when a bill has a large unexplained share (see ResultStep).
 export const COMMON_DEVICE_KEYS = ['fridge', 'lighting', 'tv', 'washer', 'vacuum', 'router', 'kettle', 'iron'];
 
+// Devices that run around the clock. They start at a full week (168 h) of use
+// instead of 0 so the split is right even when the user never adjusts them.
+export const ALWAYS_ON_DEVICE_KEYS: ReadonlySet<string> = new Set(['fridge', 'freezer', 'minifridge', 'router', 'aquarium']);
+
+export function defaultHoursPerWeek(key: string): number {
+  return ALWAYS_ON_DEVICE_KEYS.has(key) ? 168 : 0;
+}
+
 export interface DeviceCategory {
   id: string;
   label: string;

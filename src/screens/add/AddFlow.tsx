@@ -8,8 +8,10 @@ import { ResultStep } from './steps/ResultStep';
 import { calculateBreakdown, type CalcResult, type DeviceCorrection, type DeviceUsage } from '../../lib/calc';
 import { learnDeviceCorrections, type HistoricalBillSample } from '../../lib/learnCalibration';
 import { requestInterstitial } from '../../lib/ads';
-import { DEVICE_CATALOG } from '../../data/deviceCatalog';
+import { DEVICE_CATALOG, defaultHoursPerWeek } from '../../data/deviceCatalog';
+import { setNavGuard } from '../../lib/navGuard';
 import { supabase } from '../../lib/supabaseClient';
+import { monthKeyFromIso, monthKeyOf, shiftMonth } from '../../lib/periodMonth';
 import { useI18n } from '../../i18n/I18nContext';
 import { Button } from '../../components/ui/button';
 import '../../styles/bento.css';
@@ -29,8 +31,29 @@ export function AddFlow() {
   const [furthest, setFurthest] = useState(0);
   const prevStepRef = useRef(0);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
-  const [bill, setBill] = useState<BillStepValue>({ billTl: 0, ratePerKwh: 3.5 });
+  const [bill, setBill] = useState<BillStepValue>(() => ({ billTl: 0, ratePerKwh: 3.5, periodMonth: monthKeyOf(new Date()) }));
   const [selectedDevices, setSelectedDevices] = useState<Set<string>>(new Set());
+  // Leaving the wizard throws away what was typed, so ask once there is something to lose.
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
+  const leaveTargetRef = useRef('/');
+  const hasInput = bill.billTl > 0 || furthest > 0;
+
+  function askToLeave(to: string) {
+    leaveTargetRef.current = to;
+    setConfirmingLeave(true);
+    window.scrollTo(0, 0);
+  }
+
+  // The bottom nav stays on screen during the wizard; its tabs must ask too.
+  const hasInputRef = useRef(hasInput);
+  useEffect(() => {
+    setNavGuard((to) => {
+      if (!hasInputRef.current) return false;
+      askToLeave(to);
+      return true;
+    });
+    return () => setNavGuard(null);
+  }, []);
 
   function goToStep(next: number) {
     setDirection(next > step ? 'forward' : 'back');
@@ -47,10 +70,22 @@ export function AddFlow() {
   const usageHasNext = step === 2 && usageIndex < chosenDevices.length - 1;
 
   function toggleDevice(key: string) {
+    const adding = !selectedDevices.has(key);
     setSelectedDevices((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
       else next.add(key);
+      return next;
+    });
+    // Usage follows the selection: a removed device must not stay in the split, and
+    // an always-on one starts at a full week so skipping it still counts it right.
+    setUsageByKey((prev) => {
+      const next = new Map(prev);
+      if (!adding) next.delete(key);
+      else if (!next.has(key) && defaultHoursPerWeek(key) > 0) {
+        const watt = deviceOverrides.get(key) ?? DEVICE_CATALOG.find((d) => d.key === key)?.defaultWatt ?? 0;
+        next.set(key, { key, watt, hoursPerWeek: defaultHoursPerWeek(key) });
+      }
       return next;
     });
   }
@@ -71,7 +106,24 @@ export function AddFlow() {
   }, []);
 
   const [billHistory, setBillHistory] = useState<HistoricalBillSample[]>([]);
+  const [takenMonths, setTakenMonths] = useState<ReadonlySet<string>>(new Set());
   const [historyLoaded, setHistoryLoaded] = useState(false);
+
+  useEffect(() => {
+    supabase
+      .from('bills')
+      .select('period_month')
+      .then(({ data }) => {
+        const months = (data ?? []).map((b) => monthKeyFromIso(b.period_month)).filter((m): m is string => !!m);
+        setTakenMonths(new Set(months));
+        // Start on the newest month that is still free (usually this one).
+        setBill((b) => {
+          let month = b.periodMonth;
+          for (let i = 0; i < 3 && months.includes(month); i++) month = shiftMonth(month, -1);
+          return months.includes(month) ? b : { ...b, periodMonth: month };
+        });
+      });
+  }, []);
 
   useEffect(() => {
     async function loadHistory() {
@@ -158,7 +210,7 @@ export function AddFlow() {
       const next = new Map(prev);
       const catalogEntry = DEVICE_CATALOG.find((d) => d.key === key)!;
       const defaultWatt = deviceOverrides.get(key) ?? catalogEntry.defaultWatt;
-      const current = next.get(key) ?? { key, watt: defaultWatt, hoursPerWeek: 0 };
+      const current = next.get(key) ?? { key, watt: defaultWatt, hoursPerWeek: defaultHoursPerWeek(key) };
       next.set(key, { ...current, ...patch });
       return next;
     });
@@ -167,6 +219,7 @@ export function AddFlow() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  hasInputRef.current = hasInput && !saved;
 
   // Best-effort: asks Claude for a short savings tip about the priciest device and stores it on
   // the bill once ready. Never blocks or fails the save — a missing tip just means no tip shown.
@@ -215,14 +268,12 @@ export function AddFlow() {
 
     const devices = Array.from(usageByKey.values());
     const result = calculateBreakdown(devices, { billTl: bill.billTl, ratePerKwh: bill.ratePerKwh, kwh: bill.kwh, periodDays: bill.periodDays }, corrections);
-    const periodMonth = new Date();
-    periodMonth.setDate(1);
 
     const { data: billRow, error: billError } = await supabase
       .from('bills')
       .insert({
         user_id: userId,
-        period_month: periodMonth.toISOString().slice(0, 10),
+        period_month: bill.periodMonth,
         total_tl: bill.billTl,
         // Store the all-in rate actually paid so history/learning stay consistent with the split.
         rate_tl_per_kwh: result.effectiveRate > 0 ? result.effectiveRate : bill.ratePerKwh,
@@ -231,7 +282,8 @@ export function AddFlow() {
       .single();
 
     if (billError || !billRow) {
-      setSaveError(t('add.saveBillError'));
+      // 23505 = unique (user_id, period_month): a bill for this month already exists.
+      setSaveError(t(billError?.code === '23505' ? 'add.monthTakenError' : 'add.saveBillError'));
       setSaving(false);
       return;
     }
@@ -295,6 +347,12 @@ export function AddFlow() {
     setTimeout(() => navigate('/'), 1100);
   }
 
+  // Say why "Next" is greyed out instead of leaving a dead button.
+  const dockHint =
+    step === 0 && bill.billTl <= 0 ? t('add.hintAmount')
+    : step === 1 && selectedDevices.size === 0 ? t('add.hintDevices')
+    : null;
+
   if (saved) {
     return (
       <div className="add-shell add-success">
@@ -317,7 +375,11 @@ export function AddFlow() {
           type="button"
           className="add-round-btn"
           aria-label={step > 0 ? t('add.back') : t('add.cancel')}
-          onClick={() => (step > 0 ? goToStep(step - 1) : navigate('/'))}
+          onClick={() => {
+            if (step > 0) goToStep(step - 1);
+            else if (hasInput) askToLeave('/');
+            else navigate('/');
+          }}
         >
           {step > 0 ? <ArrowLeft size={20} strokeWidth={2} /> : <X size={20} strokeWidth={2} />}
         </button>
@@ -353,13 +415,28 @@ export function AddFlow() {
           })}
         </div>
       </div>
+      {confirmingLeave && (
+        <div className="add-leave" role="alertdialog" aria-labelledby="addLeaveText">
+          <p id="addLeaveText">{t('add.leaveWarning')}</p>
+          <div className="add-leave-actions">
+            <button type="button" className="add-leave-stay" autoFocus onClick={() => setConfirmingLeave(false)}>
+              {t('add.leaveStay')}
+            </button>
+            <button type="button" className="add-leave-go" onClick={() => { setNavGuard(null); navigate(leaveTargetRef.current); }}>
+              {t('add.leaveGo')}
+            </button>
+          </div>
+        </div>
+      )}
       <header className="add-head">
         <span>{t('add.eyebrow', { n: step + 1, total: stepLabels.length })}</span>
         <h1>{t(`add.title.${STEP_KEYS[step]}`)}</h1>
       </header>
       <div>
         <div key={step} className={'add-step-anim ' + (direction === 'forward' ? 'from-right' : 'from-left')}>
-          {step === 0 && <BillStep value={bill} onChange={setBill} pastTotals={billHistory.map((b) => b.billTl)} />}
+          {step === 0 && (
+            <BillStep value={bill} onChange={setBill} takenMonths={takenMonths} pastTotals={billHistory.map((b) => b.billTl)} />
+          )}
           {step === 1 && <DevicesStep
               selected={selectedDevices}
               onToggle={toggleDevice}
@@ -398,6 +475,8 @@ export function AddFlow() {
       </div>
       {saveError && <p className="form-error">{saveError}</p>}
       <div className="add-dock">
+        {dockHint && <p className="add-dock-hint" aria-live="polite">{dockHint}</p>}
+        <div className="add-dock-row">
         {usageHasNext && (
           <button type="button" className="add-skip" onClick={() => goToStep(3)}>
             {t('add.toResult')}
@@ -408,7 +487,7 @@ export function AddFlow() {
             type="button"
             size="lg"
             className="add-cta"
-            disabled={(step === 0 && bill.billTl <= 0) || (step === 1 && selectedDevices.size === 0)}
+            disabled={(step === 0 && (bill.billTl <= 0 || takenMonths.has(bill.periodMonth))) || (step === 1 && selectedDevices.size === 0)}
             onClick={() => (usageHasNext ? setUsageIndex(usageIndex + 1) : goToStep(step + 1))}
           >
             {usageHasNext ? t('add.nextDevice') : t('add.next')}
@@ -423,6 +502,7 @@ export function AddFlow() {
             {saving ? t('add.saving') : t('add.save')}
           </Button>
         )}
+        </div>
       </div>
     </div>
   );

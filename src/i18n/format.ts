@@ -19,6 +19,10 @@ export function formatPercent(value: string | number, lang: Lang): string {
 }
 
 export function formatPeriod(iso: string, lang: Lang): string {
+  // Read the month straight from the string: new Date('2026-12-01') is UTC
+  // midnight, which is still November in any timezone west of UTC.
+  const match = iso.match(/^(\d{4})-(\d{2})/);
+  if (match) return `${MONTHS[lang][Number(match[2]) - 1]} ${match[1]}`;
   const d = new Date(iso);
   return `${MONTHS[lang][d.getMonth()]} ${d.getFullYear()}`;
 }

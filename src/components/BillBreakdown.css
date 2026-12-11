@@ -15,8 +15,8 @@
   position: absolute; inset: 20px; z-index: 1; display: flex; flex-direction: column;
   align-items: center; justify-content: center; text-align: center; gap: .15rem;
 }
-.breakdown-donut-top-name { font-size: .66rem; font-weight: 700; color: var(--ink); line-height: 1.15; max-width: 78px; }
-.breakdown-donut-top-pct { font-size: .58rem; font-weight: 600; color: var(--ink-faint); }
+.breakdown-donut-top-name { font-size: .75rem; font-weight: 700; color: var(--ink); line-height: 1.15; max-width: 84px; }
+.breakdown-donut-top-pct { font-size: .72rem; font-weight: 600; color: var(--ink-faint); }
 .breakdown-total { font-size: 2.1rem; font-weight: 800; }
 @keyframes breakdown-donut-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
@@ -36,7 +36,7 @@
 .breakdown-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .3rem; gap: .5rem; }
 .breakdown-name { font-weight: 700; font-size: .84rem; }
 .breakdown-amount { font-weight: 600; font-size: .84rem; white-space: nowrap; }
-.breakdown-amount small { color: var(--ink-faint); font-weight: 500; margin-left: .3rem; }
+.breakdown-amount small { font-size: .75rem; color: var(--ink-faint); font-weight: 500; margin-left: .3rem; }
 .breakdown-track { height: 6px; border-radius: 4px; background: var(--surface-sunken); overflow: hidden; }
 .breakdown-fill {
   width: 100%; height: 100%; border-radius: 4px; transform-origin: left;

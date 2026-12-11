@@ -1,217 +1,170 @@
-.onboarding-backdrop {
-  position: fixed; inset: 0; z-index: 50;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(10, 10, 18, .6);
-  padding: 1.25rem;
-  animation: onboarding-backdrop-in var(--dur-base) var(--ease-out);
+/* Full-screen first-run tour. Each slide shows a small, real-looking piece of the
+   app (same sample household throughout) instead of an abstract icon. */
+.tour {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; flex-direction: column;
+  max-width: 640px; margin: 0 auto;
+  padding: calc(.75rem + var(--safe-top)) 1.25rem calc(1rem + var(--safe-bottom));
+  background: var(--bg);
+  animation: tour-in var(--dur-base) var(--ease-out);
+  touch-action: pan-y;
 }
-@keyframes onboarding-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+/* Cover the page under the tour on wide screens too. */
+.tour::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--bg); }
+@keyframes tour-in { from { opacity: 0; } to { opacity: 1; } }
 
-.onboarding-dialog {
-  width: min(92vw, 420px);
-  background: var(--surface);
-  border-radius: var(--radius-xl);
-  padding: 1.1rem;
-  box-shadow: var(--shadow);
-  animation: onboarding-dialog-in var(--dur-base) var(--ease-out);
+.tour-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.tour-brand { display: inline-flex; align-items: center; gap: .55rem; font-family: 'Manrope', system-ui, sans-serif; font-weight: 800; font-size: 1rem; }
+.tour-mark {
+  width: 1.9rem; height: 1.9rem; border-radius: .65rem; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--on-accent);
 }
-@keyframes onboarding-dialog-in {
-  from { opacity: 0; transform: scale(.96) translateY(6px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+.tour-skip {
+  min-width: 44px; min-height: 44px; padding: 0 1rem; border: 0; border-radius: 999px;
+  background: var(--surface); color: var(--ink-muted); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer;
 }
+.tour-skip:focus-visible, .tour-back:focus-visible, .tour-later:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.onboarding-tile {
-  aspect-ratio: 16 / 10;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, var(--tile-color) 0%, color-mix(in srgb, var(--tile-color) 45%, white) 100%);
-  display: flex; align-items: center; justify-content: center;
-  animation: onboarding-fade-in var(--dur-base) var(--ease-out);
-}
-@keyframes onboarding-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.tour-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; padding: 1rem 0 .5rem; }
 
-.onboarding-badge {
-  width: 64px; height: 64px; border-radius: 50%;
-  background: rgba(255, 255, 255, .9);
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, .15);
-}
-
-/* Deepen the tile toward the ground so it sits on the dark dialog. */
-.onboarding-tile {
-  background: linear-gradient(135deg,
-    color-mix(in srgb, var(--tile-color) 45%, var(--bg)) 0%,
-    color-mix(in srgb, var(--tile-color) 12%, var(--bg)) 100%);
-}
-.onboarding-badge {
-  background: #fff;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, .45);
-}
-
-.onboarding-scene {
-  position: relative; width: 100%; height: 100%;
+.tour-card {
+  position: relative; overflow: hidden;
+  min-height: 15.5rem; border-radius: 1.5rem; padding: 1.25rem;
+  background: var(--surface); border: 1px solid var(--line);
   display: flex; align-items: center; justify-content: center;
 }
-.onboarding-scene-bill { overflow: hidden; border-radius: 50%; }
+.tour-text { margin-top: 1.6rem; }
+.tour-step { margin: 0 0 .5rem; color: var(--accent); font-size: .85rem; font-weight: 800; }
+.tour-text h2 { margin: 0; font-family: 'Manrope', system-ui, sans-serif; font-size: 2rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+.tour-desc { margin: .75rem 0 0; color: var(--ink-muted); font-size: 1rem; line-height: 1.5; }
 
-/* Welcome: the icon gives a friendly nod while sparkles twinkle around it */
-.onboarding-welcome-icon {
-  animation: onboarding-nod 2.4s var(--ease-out) infinite;
-  transform-origin: 50% 80%;
-}
-@keyframes onboarding-nod {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(-8deg); }
-  75% { transform: rotate(8deg); }
-}
+.tour-in-right { animation: tour-from-right var(--dur-base) var(--ease-out); }
+.tour-in-left { animation: tour-from-left var(--dur-base) var(--ease-out); }
+@keyframes tour-from-right { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes tour-from-left { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
 
-.onboarding-sparkle {
-  position: absolute; opacity: 0;
-  animation: onboarding-twinkle 2s var(--ease-out) infinite;
-}
-.onboarding-sparkle-1 { top: -2px; right: 0; animation-delay: 0s; }
-.onboarding-sparkle-2 { bottom: 4px; left: -6px; animation-delay: .65s; }
-.onboarding-sparkle-3 { top: 20px; right: -10px; animation-delay: 1.3s; }
-@keyframes onboarding-twinkle {
-  0%, 100% { opacity: 0; transform: scale(.4) rotate(0deg); }
-  50% { opacity: 1; transform: scale(1) rotate(20deg); }
-}
+.tour-progress { display: flex; gap: .4rem; margin: .5rem 0 1rem; }
+.tour-progress span { flex: 1; height: 4px; border-radius: 999px; background: var(--surface-sunken); transition: background-color var(--dur-base) var(--ease-out); }
+.tour-progress span.done, .tour-progress span.active { background: var(--accent); }
 
-/* Bill: a line scans down the badge, leaving a translucent blue "already
-   scanned" wash behind it — reads clearly as a document being scanned.
-   The fill grows via scaleY (not height) to stay compositor-friendly, and
-   the whole group fades in/out around the loop so the scaleY reset at the
-   seam is never visible. */
-.onboarding-scan-group {
-  position: absolute; inset: 0;
-  animation: onboarding-scan-group-fade 2.6s var(--ease-out) infinite;
+.tour-actions { display: flex; gap: .6rem; }
+.tour-back {
+  flex: none; width: 3.5rem; height: 3.5rem; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface); color: var(--ink); cursor: pointer;
 }
-@keyframes onboarding-scan-group-fade {
-  0%   { opacity: 0; }
-  4%   { opacity: 1; }
-  82%  { opacity: 1; }
-  92%  { opacity: 0; }
-  100% { opacity: 0; }
+.tour-cta {
+  flex: 1; min-height: 3.5rem; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  background: var(--accent); color: var(--on-accent); font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.tour-cta:active { transform: scale(.97); }
+.tour-cta:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.tour-later {
+  align-self: center; margin-top: .35rem; min-height: 44px; padding: 0 1rem; border: 0; background: transparent;
+  color: var(--ink-muted); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
 }
 
-.onboarding-scan-fill {
-  position: absolute; inset: 0;
-  background: color-mix(in srgb, var(--chart-5) 32%, transparent);
-  transform: scaleY(0);
-  transform-origin: top;
-  animation: onboarding-scan-fill-grow 2.6s linear infinite;
+/* ---- Scenes ---- */
+.tour-scene { width: 100%; }
+
+/* Split: one bill bar breaks into the appliances' coloured shares. */
+.tour-split { display: flex; flex-direction: column; align-items: flex-start; }
+.tour-chip { padding: .3rem .7rem; border-radius: 999px; background: var(--surface-sunken); color: var(--ink-muted); font-size: .78rem; font-weight: 700; }
+.tour-big { margin: .6rem 0 1rem; font-size: 3rem; font-weight: 800; line-height: 1; }
+.tour-big small { font-size: 1.1rem; color: var(--ink-muted); }
+.tour-bar { display: flex; gap: 4px; width: 100%; height: 14px; }
+.tour-bar i {
+  flex-basis: 0; border-radius: 999px;
+  animation: tour-bar-split 900ms var(--ease-out) backwards;
+  animation-delay: calc(250ms + var(--i) * 90ms);
 }
-@keyframes onboarding-scan-fill-grow {
-  0%   { transform: scaleY(0); }
-  62%  { transform: scaleY(1); }
-  100% { transform: scaleY(1); }
+@keyframes tour-bar-split { from { flex-grow: 0; opacity: 0; } }
+.tour-split-icons { display: flex; gap: .5rem; margin-top: 1rem; }
+.tour-split-icons span {
+  width: 2.75rem; height: 2.75rem; border-radius: .9rem; background: var(--surface-sunken);
+  display: inline-flex; align-items: center; justify-content: center;
+  animation: tour-pop 420ms var(--ease-out) backwards; animation-delay: calc(700ms + var(--i) * 90ms);
+}
+@keyframes tour-pop { from { opacity: 0; transform: translateY(8px) scale(.9); } }
+
+/* Bill: a scan line runs over a sheet, then the numbers it read appear. */
+.tour-bill { display: grid; grid-template-columns: 6.5rem 1fr; gap: 1rem; align-items: center; }
+.tour-paper {
+  position: relative; overflow: hidden; height: 8.5rem; border-radius: .9rem; padding: .9rem .75rem;
+  background: #F4F5EF; display: flex; flex-direction: column; gap: .55rem;
+}
+.tour-paper-line { height: 6px; border-radius: 3px; background: #CDD0C4; }
+.tour-paper-line.w40 { width: 40%; } .tour-paper-line.w50 { width: 50%; }
+.tour-paper-line.w60 { width: 60%; } .tour-paper-line.w80 { width: 80%; }
+.tour-scan {
+  position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--accent);
+  box-shadow: 0 0 12px 3px rgba(221, 247, 48, .7);
+  animation: tour-scan 2.4s var(--ease-out) infinite;
+}
+@keyframes tour-scan { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 70% { transform: translateY(8.3rem); opacity: 1; } 85%, 100% { transform: translateY(8.3rem); opacity: 0; } }
+.tour-readout { display: flex; flex-direction: column; gap: .6rem; }
+.tour-readout div {
+  padding: .6rem .8rem; border-radius: .9rem; background: var(--surface-sunken);
+  animation: tour-pop 420ms var(--ease-out) backwards; animation-delay: calc(900ms + var(--i) * 220ms);
+}
+.tour-readout span { display: block; color: var(--ink-muted); font-size: .78rem; font-weight: 600; }
+.tour-readout strong { font-size: 1.15rem; font-weight: 800; }
+.tour-camera {
+  position: absolute; right: .9rem; top: .9rem; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--on-accent);
 }
 
-.onboarding-scan-line {
-  position: absolute; left: 8%; right: 8%; top: 0; height: 2px; border-radius: 2px;
-  background: var(--chart-5);
-  box-shadow: 0 0 6px 1px var(--chart-5);
-  animation: onboarding-scan-line-sweep 2.6s linear infinite;
+/* Devices: tiles get ticked one by one. */
+.tour-devices { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.tour-tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem;
+  padding: .8rem .5rem .7rem; border-radius: 1.1rem; background: var(--surface-sunken);
+  border: 1.5px solid transparent;
+  font-size: .82rem; font-weight: 700; text-align: center;
+  animation: tour-tile-on 300ms var(--ease-out) forwards; animation-delay: calc(350ms + var(--i) * 260ms);
 }
-@keyframes onboarding-scan-line-sweep {
-  0%   { transform: translateY(0); opacity: 1; }
-  58%  { transform: translateY(60px); opacity: 1; }
-  62%  { transform: translateY(60px); opacity: 1; }
-  72%  { transform: translateY(60px); opacity: 0; }
-  100% { transform: translateY(60px); opacity: 0; }
+@keyframes tour-tile-on { to { border-color: var(--accent); background: var(--accent-soft); } }
+.tour-tick {
+  position: absolute; top: .45rem; right: .45rem; width: 1.25rem; height: 1.25rem; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--on-accent);
+  opacity: 0; transform: scale(.4);
+  animation: tour-tick 300ms var(--ease-out) forwards; animation-delay: calc(350ms + var(--i) * 260ms);
 }
+@keyframes tour-tick { to { opacity: 1; transform: scale(1); } }
 
-/* Devices: the zap icon breathes while a spark truly sparks around the badge —
-   flickering in place, not just riding a mechanical orbit. */
-.onboarding-zap-pulse {
-  animation: onboarding-zap-pulse 1.8s var(--ease-out) infinite;
-  transform-origin: center;
-  will-change: transform;
+/* Result: the donut turns into place next to the TL each appliance costs. */
+.tour-result { display: grid; grid-template-columns: 7rem 1fr; gap: 1.1rem; align-items: center; }
+.tour-donut {
+  position: relative; width: 7rem; height: 7rem; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  animation: tour-donut 800ms var(--ease-out) backwards; animation-delay: 150ms;
 }
-@keyframes onboarding-zap-pulse {
-  0%   { transform: scale(1); }
-  38%  { transform: scale(1.14); }
-  100% { transform: scale(1); }
+.tour-donut::before { content: ''; position: absolute; inset: 1.1rem; border-radius: 50%; background: var(--surface); }
+.tour-donut span { position: relative; font-weight: 800; font-size: 1.05rem; }
+@keyframes tour-donut { from { opacity: 0; transform: rotate(-90deg) scale(.8); } }
+.tour-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .7rem; }
+.tour-rows li {
+  display: flex; align-items: center; gap: .5rem; font-size: .88rem; font-weight: 700;
+  animation: tour-pop 420ms var(--ease-out) backwards; animation-delay: calc(600ms + var(--i) * 120ms);
 }
-.onboarding-spark-orbit {
-  position: absolute; inset: 0;
-  animation: onboarding-spin 3.6s linear infinite;
-  will-change: transform;
-}
-.onboarding-spark-dot {
-  position: absolute; top: 2px; left: 50%; width: 6px; height: 6px; margin-left: -3px;
-  border-radius: 50%; background: var(--tile-color);
-  box-shadow: 0 0 6px 1px var(--tile-color);
-  animation: onboarding-spark-flicker 1.2s var(--ease-out) infinite;
-}
-@keyframes onboarding-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes onboarding-spark-flicker {
-  0%, 100% { transform: scale(.7); opacity: .55; }
-  50% { transform: scale(1.15); opacity: 1; }
-}
+.tour-rows i { width: .6rem; height: .6rem; border-radius: 50%; flex: none; }
+.tour-rows span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tour-rows strong { font-weight: 800; }
 
-/* Result: a donut ring draws itself in, like the real chart filling up. */
-.onboarding-donut { position: absolute; inset: 0; transform: rotate(-90deg); }
-.onboarding-donut-track, .onboarding-donut-progress { fill: none; stroke-width: 5; }
-.onboarding-donut-track { stroke: rgba(25, 26, 35, .12); }
-.onboarding-donut-progress {
-  stroke: var(--tile-color);
-  stroke-linecap: round;
-  stroke-dasharray: 163.36;
-  stroke-dashoffset: 163.36;
-  animation: onboarding-donut-draw 2.6s var(--ease-out) infinite;
+/* Short phones: keep the actions on screen by shrinking the scene, not the text. */
+@media (max-height: 680px) {
+  .tour-card { min-height: 12.5rem; padding: 1rem; }
+  .tour-text { margin-top: 1rem; }
+  .tour-text h2 { font-size: 1.7rem; }
+  .tour-big { font-size: 2.5rem; }
 }
-@keyframes onboarding-donut-draw {
-  0%   { stroke-dashoffset: 163.36; opacity: 0; }
-  10%  { opacity: 1; }
-  60%  { stroke-dashoffset: 41; opacity: 1; }
-  85%  { stroke-dashoffset: 41; opacity: 1; }
-  100% { stroke-dashoffset: 41; opacity: 0; }
-}
-
-.onboarding-dots { display: flex; justify-content: center; gap: 6px; margin-top: .9rem; }
-.onboarding-dot {
-  width: 16px; height: 6px; border-radius: 999px; background: var(--line); opacity: .5;
-  transition:
-    width var(--dur-fast) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out);
-}
-.onboarding-dot.active { width: 24px; opacity: 1; background: var(--accent); }
-
-.onboarding-text { margin-top: 1rem; padding: 0 .15rem; animation: onboarding-fade-in var(--dur-base) var(--ease-out); }
-.onboarding-text h2 { margin: 0; font-size: 1.05rem; }
-.onboarding-text p { margin: .5rem 0 0; font-size: .85rem; line-height: 1.5; color: var(--ink-muted); }
-
-.onboarding-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 1.4rem; }
-.onboarding-footer-right { display: flex; align-items: center; gap: .4rem; }
-
-.onboarding-btn-ghost {
-  border: 0; background: transparent; color: var(--ink-muted); font-size: .85rem; font-weight: 600;
-  padding: .5rem .6rem; border-radius: var(--radius-md); cursor: pointer; font-family: inherit;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-}
-.onboarding-btn-ghost:hover { background: var(--surface-sunken); color: var(--ink); }
-.onboarding-btn-ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.onboarding-btn-primary {
-  border: 0; background: var(--accent-button); color: var(--on-accent); font-size: .85rem; font-weight: 700;
-  padding: .55rem 1.15rem; border-radius: var(--radius-md); cursor: pointer; font-family: inherit;
-  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
-}
-.onboarding-btn-primary:hover { opacity: .92; }
-.onboarding-btn-primary:active { transform: scale(.97); }
-.onboarding-btn-primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .onboarding-backdrop, .onboarding-dialog, .onboarding-tile, .onboarding-text { animation: none; }
-  .onboarding-dot, .onboarding-btn-ghost, .onboarding-btn-primary { transition: none; }
-
-  /* Pure decoration: safe to remove entirely. The camera icon itself has no
-     motion class, so it stays visible untouched. */
-  .onboarding-sparkle, .onboarding-spark-orbit, .onboarding-scan-group {
-    animation: none;
-    display: none;
-  }
-  .onboarding-welcome-icon, .onboarding-zap-pulse { animation: none; }
-  .onboarding-donut-progress { animation: none; stroke-dashoffset: 41; opacity: 1; }
+  .tour, .tour-in-right, .tour-in-left, .tour-bar i, .tour-split-icons span, .tour-readout div, .tour-donut, .tour-rows li { animation: none; }
+  .tour-scan { animation: none; display: none; }
+  .tour-tile { animation: none; border-color: var(--accent); background: var(--accent-soft); }
+  .tour-tick { animation: none; opacity: 1; transform: none; }
+  .tour-cta, .tour-progress span { transition: none; }
 }

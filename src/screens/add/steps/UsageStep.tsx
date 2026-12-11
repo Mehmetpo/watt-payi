@@ -4,6 +4,7 @@ import { Slider } from '../../../components/ui/slider';
 import { useI18n } from '../../../i18n/I18nContext';
 import { deviceKwh, type DeviceUsage } from '../../../lib/calc';
 import type { DeviceCatalogEntry } from '../../../types/domain';
+import { defaultHoursPerWeek } from '../../../data/deviceCatalog';
 
 const HOURS_IN_WEEK = 168;
 const HOUR_PRESETS = [
@@ -43,7 +44,7 @@ export function UsageStep({ devices, index, onIndexChange, usageByKey, overrides
 
   const name = deviceName(device.key, device.name);
   const defaultWatt = overridesByKey.get(device.key) ?? device.defaultWatt;
-  const usage = usageByKey.get(device.key) ?? { key: device.key, watt: defaultWatt, hoursPerWeek: 0 };
+  const usage = usageByKey.get(device.key) ?? { key: device.key, watt: defaultWatt, hoursPerWeek: defaultHoursPerWeek(device.key) };
   const estimateKwh = Math.round(deviceKwh(usage));
   const fill = (usage.hoursPerWeek / HOURS_IN_WEEK) * DIAL_ARC;
 

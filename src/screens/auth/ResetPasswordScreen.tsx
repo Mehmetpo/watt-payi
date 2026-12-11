@@ -2,9 +2,6 @@ import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Lock } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../contexts/AuthContext';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
 import { BrandMark } from '../../components/BrandMark';
 import { useI18n } from '../../i18n/I18nContext';
 import './LoginScreen.css';
@@ -38,50 +35,54 @@ export function ResetPasswordScreen() {
 
   return (
     <div className="login-shell">
-      <div className="login-glow" aria-hidden="true" />
-      <div className="login-mark login-in" style={{ '--i': 0 } as CSSProperties}>
-        <BrandMark size={26} />
+      <div className="login-brand login-in" style={{ '--i': 0 } as CSSProperties}>
+        <span className="login-mark"><BrandMark size={18} /></span>
+        Watt Payı
       </div>
-      <h1 className="display login-in" style={{ '--i': 1 } as CSSProperties}>{t('reset.title')}</h1>
+      <h1 className="login-title login-in" style={{ '--i': 1 } as CSSProperties}>{t('reset.title')}</h1>
       <p className="login-sub login-in" style={{ '--i': 2 } as CSSProperties}>{t('reset.sub')}</p>
 
       <form onSubmit={handleSubmit} className="login-form login-in" style={{ '--i': 3 } as CSSProperties}>
-        <Label htmlFor="newPassword">{t('reset.newPassword')}</Label>
-        <div className="login-input-wrap">
-          <Lock size={17} strokeWidth={1.8} className="login-input-icon" />
-          <Input
-            id="newPassword"
-            type="password"
-            required
-            minLength={8}
-            className="h-12 text-base"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={t('auth.passwordPlaceholder')}
-          />
-        </div>
+        <label className="login-field">
+          <Lock size={19} strokeWidth={1.8} aria-hidden="true" />
+          <span className="login-field-text">
+            <span className="login-field-label">{t('reset.newPassword')}</span>
+            <input
+              id="newPassword"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t('auth.passwordPlaceholder')}
+            />
+          </span>
+        </label>
 
-        <Label htmlFor="confirmPassword">{t('auth.confirm')}</Label>
-        <div className="login-input-wrap">
-          <Lock size={17} strokeWidth={1.8} className="login-input-icon" />
-          <Input
-            id="confirmPassword"
-            type="password"
-            required
-            minLength={8}
-            className="h-12 text-base"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            placeholder={t('auth.confirmPlaceholder')}
-          />
-        </div>
+        <label className="login-field">
+          <Lock size={19} strokeWidth={1.8} aria-hidden="true" />
+          <span className="login-field-text">
+            <span className="login-field-label">{t('auth.confirm')}</span>
+            <input
+              id="confirmPassword"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder={t('auth.confirmPlaceholder')}
+            />
+          </span>
+        </label>
 
-        <Button type="submit" size="lg" className="h-12 text-base mt-2" disabled={busy}>
+        {error && <p className="form-error login-error" role="alert">{error}</p>}
+
+        <button type="submit" className="login-cta" disabled={busy}>
           {busy ? t('reset.saving') : t('reset.submit')}
-        </Button>
+        </button>
       </form>
-
-      {error && <p className="form-error">{error}</p>}
     </div>
   );
 }

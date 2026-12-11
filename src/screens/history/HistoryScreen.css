@@ -94,3 +94,25 @@
   .history-retry-btn { transition: none; }
   .history-state-in { animation: none; }
 }
+
+/* Delete a bill: link → confirm panel with cancel + press-and-hold. */
+.history-danger { margin-top: 1.5rem; display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+.history-delete-link {
+  min-height: 2.75rem; padding: 0 1rem; display: inline-flex; align-items: center; gap: .45rem;
+  border: 0; border-radius: 999px; background: none; color: var(--coral); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
+}
+.history-delete-link:focus-visible, .history-delete-cancel:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.history-delete-confirm {
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1rem 1.1rem; text-align: center;
+  background: var(--coral-soft); color: var(--coral); border-radius: 1.5rem;
+  animation: history-delete-in var(--dur-base) var(--ease-out);
+}
+.history-delete-confirm p { margin: 0; font-size: .85rem; font-weight: 600; line-height: 1.45; }
+.history-delete-actions { width: 100%; display: flex; gap: .6rem; }
+.history-delete-cancel {
+  min-height: 2.75rem; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink);
+  font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+}
+.history-hold-delete { flex: 1; min-height: 2.75rem; }
+@keyframes history-delete-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .history-delete-confirm { animation: none; } }

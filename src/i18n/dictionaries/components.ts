@@ -20,17 +20,25 @@ export const tr = {
   'dayPicker.aria': 'Ayın günü seç',
 
   'onboarding.aria': 'Uygulama tanıtımı',
-  'onboarding.welcome.title': "watt-payi'ye hoş geldin",
-  'onboarding.welcome.desc':
-    'Elektrik faturanı cihazlarına göre otomatik olarak bölüştürüp, evindeki gerçek tüketim dağılımını gösterir.',
-  'onboarding.bill.title': 'Faturanı fotoğrafla',
+  'onboarding.stepOf': '{n} / {total}',
+  'onboarding.next': 'Devam',
+  'onboarding.addFirst': 'İlk faturanı ekle',
+  'onboarding.later': 'Önce uygulamaya bakayım',
+  'onboarding.sample.month': 'Kasım faturası',
+  'onboarding.sample.amount': 'Tutar',
+  'onboarding.sample.usage': 'Tüketim',
+  'onboarding.split.title': 'Faturan nereye gidiyor?',
+  'onboarding.split.desc':
+    'Watt Payı elektrik faturanı evindeki cihazlara bölüştürür; hangisinin sana kaç lira tuttuğunu görürsün.',
+  'onboarding.bill.title': 'Faturanı ekle',
   'onboarding.bill.desc':
-    'Elektrik faturanın fotoğrafını çek, tutarı ve dönemi biz senin için okuyalım — elle girmene gerek kalmasın.',
+    'Fotoğrafını çek, tutarı ve tüketimi biz okuyalım. İstersen birkaç saniyede elle de yazabilirsin.',
   'onboarding.devices.title': 'Cihazlarını seç',
   'onboarding.devices.desc':
-    'Evindeki buzdolabı, klima, çamaşır makinesi gibi cihazları işaretle, biz saatlik kullanımına göre payını hesaplayalım.',
-  'onboarding.result.title': 'Harcamanı gör',
-  'onboarding.result.desc': 'Hangi cihaz ne kadar tüketiyor, grafikte gör — ve tasarruf için kişisel önerini al.',
+    'Evinde olanları işaretle, ne kadar kullandığını kabaca söyle. Buzdolabı gibi hep açık olanlar kendiliğinden tam sayılır.',
+  'onboarding.result.title': 'Payını gör',
+  'onboarding.result.desc':
+    'Her cihazın faturadaki payını lira olarak gör. Fatura ekledikçe tahminler senin evine göre düzelir.',
 
   'att.title': 'Reklam deneyimini kişiselleştir',
   'att.desc': 'Devam edince iOS sana izin sorusunu gösterecek. Seçim tamamen senin.',
@@ -63,17 +71,25 @@ export const en: Record<keyof typeof tr, string> = {
   'dayPicker.aria': 'Pick the day of the month',
 
   'onboarding.aria': 'App introduction',
-  'onboarding.welcome.title': 'Welcome to Watt Payı',
-  'onboarding.welcome.desc':
-    'It splits your electricity bill across your appliances and shows where your home’s power really goes.',
-  'onboarding.bill.title': 'Snap your bill',
+  'onboarding.stepOf': '{n} / {total}',
+  'onboarding.next': 'Continue',
+  'onboarding.addFirst': 'Add your first bill',
+  'onboarding.later': 'Look around first',
+  'onboarding.sample.month': 'November bill',
+  'onboarding.sample.amount': 'Amount',
+  'onboarding.sample.usage': 'Usage',
+  'onboarding.split.title': 'Where does your bill go?',
+  'onboarding.split.desc':
+    'Watt Payı splits your electricity bill across your appliances, so you see what each one really costs you.',
+  'onboarding.bill.title': 'Add your bill',
   'onboarding.bill.desc':
-    'Take a photo of your electricity bill and we’ll read the total and the period for you — no typing needed.',
+    'Snap a photo and we’ll read the amount and usage. Or type them in — it takes a few seconds.',
   'onboarding.devices.title': 'Pick your appliances',
   'onboarding.devices.desc':
-    'Tick the fridge, air conditioner, washing machine and the rest, and we’ll work out each one’s share from its hours of use.',
-  'onboarding.result.title': 'See your spending',
-  'onboarding.result.desc': 'See on a chart which appliance uses how much — and get a personal tip to save.',
+    'Tick what you have and roughly how much you use it. Always-on ones like the fridge count in full on their own.',
+  'onboarding.result.title': 'See each share',
+  'onboarding.result.desc':
+    'See each appliance’s share of the bill in money. The more bills you add, the better the estimates fit your home.',
 
   'att.title': 'Personalize your ad experience',
   'att.desc': 'When you continue, iOS will ask for your permission. The choice is entirely yours.',

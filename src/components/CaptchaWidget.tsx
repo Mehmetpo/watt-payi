@@ -65,6 +65,7 @@ export const CaptchaWidget = forwardRef<CaptchaHandle, CaptchaWidgetProps>(funct
     const src = new URL(BRIDGE_URL);
     src.searchParams.set('sitekey', SITE_KEY);
     src.searchParams.set('lang', lang);
+    src.searchParams.set('theme', 'dark');
     return (
       <iframe
         ref={frameRef}
@@ -82,7 +83,7 @@ export const CaptchaWidget = forwardRef<CaptchaHandle, CaptchaWidgetProps>(funct
     <Turnstile
       ref={turnstileRef}
       siteKey={SITE_KEY}
-      options={{ language: lang }}
+      options={{ language: lang, theme: 'dark', size: 'flexible' }}
       onSuccess={onSuccess}
       onExpire={onInvalidate}
       onError={onInvalidate}

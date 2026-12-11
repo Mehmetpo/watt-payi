@@ -1,94 +1,117 @@
 import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { Mail, Lock } from 'lucide-react';
+import { Mail, Lock, ArrowRight, Info } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { beginRecoveryRequest } from '../../lib/recoveryNonce';
-import { Button } from '../../components/ui/button';
 import { PrivacyLink } from '../../components/PrivacyLink';
-import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
 import { BrandMark } from '../../components/BrandMark';
 import { CaptchaWidget, type CaptchaHandle } from '../../components/CaptchaWidget';
 import { useI18n } from '../../i18n/I18nContext';
 import './LoginScreen.css';
 
+/** How long to wait for Turnstile to hand out a fresh token before giving up. */
+const CAPTCHA_WAIT_MS = 60_000;
+
+/**
+ * One form for both returning and new users. We try to log in first (the common
+ * case, one captcha token). If Supabase says the credentials are invalid, we try
+ * to create the account with the same email and password: a new user lands
+ * straight in the app, while an existing account answers "already registered",
+ * which tells us the password was simply wrong.
+ *
+ * Each Supabase auth call spends one Turnstile token, so the fallback waits for
+ * the widget to issue a fresh one first.
+ */
 export function LoginScreen() {
   const { t } = useI18n();
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [loginFailed, setLoginFailed] = useState(false);
+  const [wrongPassword, setWrongPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Creating the account needs a second captcha pass; Turnstile may ask for a tap.
+  const [awaitingRecheck, setAwaitingRecheck] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const captchaRef = useRef<CaptchaHandle>(null);
+  const tokenWaiter = useRef<((token: string) => void) | null>(null);
+
+  function handleCaptchaSuccess(token: string) {
+    setCaptchaToken(token);
+    tokenWaiter.current?.(token);
+    tokenWaiter.current = null;
+  }
 
   function resetCaptcha() {
     setCaptchaToken(null);
     captchaRef.current?.reset();
   }
 
-  function switchMode(next: 'login' | 'signup') {
-    setMode(next);
-    setError(null);
-    setLoginFailed(false);
-    setConfirm('');
-  }
-
-  // Reached from the "hesabın yok mu?" nudge after a failed login: jump to the
-  // signup form but keep the email + password the user already typed (and
-  // pre-fill the confirm field with it) so they don't re-enter anything.
-  function goToSignupKeepingCredentials() {
-    setMode('signup');
-    setError(null);
-    setLoginFailed(false);
-    setResetSent(false);
-    setConfirm(password);
+  /** Reset the widget and resolve with the next token it issues. */
+  function nextCaptchaToken(): Promise<string> {
+    resetCaptcha();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        tokenWaiter.current = null;
+        reject(new Error('captcha-timeout'));
+      }, CAPTCHA_WAIT_MS);
+      tokenWaiter.current = (token) => {
+        clearTimeout(timer);
+        resolve(token);
+      };
+    });
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    setLoginFailed(false);
+    setWrongPassword(false);
+    setResetSent(false);
     const trimmedEmail = email.trim();
-
-    if (mode === 'signup' && password !== confirm) {
-      setError(t('auth.errorMismatch'));
-      return;
-    }
 
     setBusy(true);
     try {
-      if (mode === 'login') {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: trimmedEmail,
-          password,
-          options: { captchaToken: captchaToken ?? undefined },
-        });
-        if (signInError) {
-          // Supabase returns the same error for a wrong password and a
-          // non-existent account, so the copy covers both and the nudge below
-          // offers the signup path.
-          setError(t('auth.errorLogin'));
-          setLoginFailed(true);
-        }
-      } else {
-        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-          email: trimmedEmail,
-          password,
-          options: { captchaToken: captchaToken ?? undefined },
-        });
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+        options: { captchaToken: captchaToken ?? undefined },
+      });
+      if (!signInError) return;
+      if (signInError.code !== 'invalid_credentials') {
+        setError(t('auth.errorGeneric'));
+        return;
+      }
 
-        if (signUpError) {
+      // No such account, or a wrong password: try creating the account.
+      let freshToken: string;
+      setAwaitingRecheck(true);
+      try {
+        freshToken = await nextCaptchaToken();
+      } catch {
+        setError(t('auth.errorCaptcha'));
+        return;
+      } finally {
+        setAwaitingRecheck(false);
+      }
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+        email: trimmedEmail,
+        password,
+        options: { captchaToken: freshToken },
+      });
+      if (signUpError) {
+        if (signUpError.code === 'user_already_exists' || signUpError.code === 'email_exists') {
+          setError(t('auth.errorWrongPassword'));
+          setWrongPassword(true);
+        } else if (signUpError.code === 'weak_password') {
+          setError(t('auth.errorWeakPassword'));
+        } else {
           setError(t('auth.errorSignup'));
-        } else if (!signUpData.session) {
-          // "Confirm email" is off in the Supabase Auth dashboard, so a successful
-          // signUp returns a session and logs the user straight in. If no session
-          // comes back, something went wrong rather than an email being pending.
-          setError(t('auth.errorSignupIncomplete'));
         }
+      } else if (!signUpData.session) {
+        // "Confirm email" is off in the Supabase Auth dashboard, so a successful
+        // signUp returns a session and logs the user straight in. No session
+        // means something went wrong rather than an email being pending.
+        setError(t('auth.errorSignupIncomplete'));
       }
     } catch {
       setError(t('auth.errorGeneric'));
@@ -114,6 +137,7 @@ export function LoginScreen() {
       });
       if (resetError) throw resetError;
       setResetSent(true);
+      setWrongPassword(false);
     } catch {
       setError(t('auth.errorResetSend'));
     } finally {
@@ -124,125 +148,84 @@ export function LoginScreen() {
 
   return (
     <div className="login-shell">
-      <div className="login-glow" aria-hidden="true" />
-      <div className="login-mark login-in" style={{ '--i': 0 } as CSSProperties}>
-        <BrandMark size={26} />
+      <div className="login-brand login-in" style={{ '--i': 0 } as CSSProperties}>
+        <span className="login-mark"><BrandMark size={18} /></span>
+        Watt Payı
       </div>
-      <h1 className="display login-in" style={{ '--i': 1 } as CSSProperties}>Watt Payı</h1>
+      <h1 className="login-title login-in" style={{ '--i': 1 } as CSSProperties}>{t('auth.title')}</h1>
       <p className="login-sub login-in" style={{ '--i': 2 } as CSSProperties}>{t('auth.tagline')}</p>
 
       <form onSubmit={handleSubmit} className="login-form login-in" style={{ '--i': 3 } as CSSProperties}>
-        <Label htmlFor="email">{t('auth.email')}</Label>
-        <div className="login-input-wrap">
-          <Mail size={17} strokeWidth={1.8} className="login-input-icon" />
-          <Input
-            id="email"
-            type="email"
-            required
-            className="h-12 text-base"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={t('auth.emailPlaceholder')}
-          />
-        </div>
+        <label className="login-field">
+          <Mail size={19} strokeWidth={1.8} aria-hidden="true" />
+          <span className="login-field-text">
+            <span className="login-field-label">{t('auth.email')}</span>
+            <input
+              id="email"
+              type="email"
+              required
+              autoComplete="email"
+              autoCapitalize="none"
+              inputMode="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t('auth.emailPlaceholder')}
+            />
+          </span>
+        </label>
 
-        <Label htmlFor="password">{t('auth.password')}</Label>
-        <div className="login-input-wrap">
-          <Lock size={17} strokeWidth={1.8} className="login-input-icon" />
-          <Input
-            id="password"
-            type="password"
-            required
-            minLength={8}
-            className="h-12 text-base"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={t('auth.passwordPlaceholder')}
-          />
-        </div>
+        <label className="login-field">
+          <Lock size={19} strokeWidth={1.8} aria-hidden="true" />
+          <span className="login-field-text">
+            <span className="login-field-label">{t('auth.password')}</span>
+            <input
+              id="password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t('auth.passwordPlaceholder')}
+            />
+          </span>
+        </label>
 
-        {mode === 'signup' && (
-          <>
-            <Label htmlFor="confirmPassword">{t('auth.confirm')}</Label>
-            <div className="login-input-wrap">
-              <Lock size={17} strokeWidth={1.8} className="login-input-icon" />
-              <Input
-                id="confirmPassword"
-                type="password"
-                required
-                minLength={8}
-                className="h-12 text-base"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                placeholder={t('auth.confirmPlaceholder')}
-              />
-            </div>
-          </>
-        )}
+        <p className="login-hint">
+          <Info size={15} strokeWidth={2} aria-hidden="true" />
+          {t('auth.hint')}
+        </p>
 
+        {awaitingRecheck && <p className="login-hint login-recheck" role="status">{t('auth.recheck')}</p>}
         <div className="login-captcha">
           <CaptchaWidget
             ref={captchaRef}
-            onSuccess={setCaptchaToken}
+            onSuccess={handleCaptchaSuccess}
             onInvalidate={() => setCaptchaToken(null)}
           />
         </div>
 
-        <Button type="submit" size="lg" className="h-12 text-base mt-2" disabled={busy || !captchaToken}>
-          {busy
-            ? mode === 'login' ? t('auth.loggingIn') : t('auth.signingUp')
-            : mode === 'login' ? t('auth.login') : t('auth.signup')}
-        </Button>
+        {error && <p className="form-error login-error" role="alert">{error}</p>}
+
+        <button type="submit" className="login-cta" disabled={busy || !captchaToken}>
+          {busy ? (awaitingRecheck ? t('auth.creating') : t('auth.loggingIn')) : t('auth.continue')}
+          {!busy && <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />}
+        </button>
       </form>
 
-      {error && <p className="form-error">{error}</p>}
-      {loginFailed && mode === 'login' && (
-        <p className="login-nudge">
-          {t('auth.nudgeQuestion')}{' '}
-          <button type="button" className="login-nudge-link" onClick={goToSignupKeepingCredentials}>
-            {t('auth.nudgeLink')}
-          </button>
-        </p>
-      )}
-
-      {mode === 'login' ? (
-        resetSent ? (
-          <p className="login-reset-sent">{t('auth.resetSent')}</p>
-        ) : (
-          <Button
-            type="button"
-            variant="link"
-            className="login-forgot-link"
-            onClick={handleForgotPassword}
-            disabled={resetBusy || !captchaToken}
-          >
-            {resetBusy ? t('auth.sending') : t('auth.forgot')}
-          </Button>
-        )
-      ) : null}
-
-      {mode === 'login' ? (
-        <div className="login-signup-cta">
-          <span>{t('auth.noAccount')}</span>
-          <button
-            type="button"
-            className="login-signup-cta-link"
-            onClick={() => switchMode('signup')}
-          >
-            {t('auth.nudgeLink')}
-          </button>
-        </div>
+      {resetSent ? (
+        <p className="login-reset-sent">{t('auth.resetSent')}</p>
       ) : (
-        <Button
+        <button
           type="button"
-          variant="link"
-          className="login-forgot-link"
-          onClick={() => switchMode('login')}
+          className={'login-forgot' + (wrongPassword ? ' emphasis' : '')}
+          onClick={handleForgotPassword}
+          disabled={resetBusy || !captchaToken}
         >
-          {t('auth.haveAccount')}
-        </Button>
+          {resetBusy ? t('auth.sending') : t('auth.forgot')}
+        </button>
       )}
-      <PrivacyLink />
+      <div className="login-foot"><PrivacyLink /></div>
     </div>
   );
 }
