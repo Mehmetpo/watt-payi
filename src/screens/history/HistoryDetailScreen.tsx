@@ -1,3 +1,4 @@
+import { itemIconKey } from '../../lib/customDevices';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, FileX2, Gauge, Share2, Trash2, TriangleAlert, WifiOff, Zap } from 'lucide-react';
@@ -6,7 +7,6 @@ import { BillBreakdown } from '../../components/BillBreakdown';
 import { BillBreakdownSkeleton } from '../../components/BillBreakdownSkeleton';
 import { BillChangeReasons } from '../../components/BillChangeReasons';
 import type { ComparableBill } from '../../lib/billChange';
-import { DEVICE_CATALOG } from '../../data/deviceCatalog';
 import { useI18n } from '../../i18n/I18nContext';
 import { shareBillBreakdown } from '../../lib/shareBill';
 import { Card, CardContent } from '../../components/ui/card';
@@ -114,7 +114,7 @@ export function HistoryDetailScreen() {
     load();
   }, [load]);
 
-  const iconByKey = (key: string | null) => (key ? DEVICE_CATALOG.find((d) => d.key === key)?.iconKey ?? 'other' : 'other');
+  const iconByKey = itemIconKey;
 
   return (
     <div className="history-shell">

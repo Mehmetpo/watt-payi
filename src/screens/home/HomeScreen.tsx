@@ -1,3 +1,4 @@
+import { itemIconKey } from '../../lib/customDevices';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -12,7 +13,6 @@ import { BillChangeReasons } from '../../components/BillChangeReasons';
 import type { ComparableBill } from '../../lib/billChange';
 import { compareDeviceSpending, type DeviceDeltaResult } from '../../lib/deviceDelta';
 import { useCountUp } from '../../hooks/useCountUp';
-import { DEVICE_CATALOG } from '../../data/deviceCatalog';
 import { useI18n } from '../../i18n/I18nContext';
 import { shareBillBreakdown } from '../../lib/shareBill';
 import { Card, CardContent } from '../../components/ui/card';
@@ -144,7 +144,7 @@ export function HomeScreen() {
     load();
   }, [load]);
 
-  const iconByKey = (key: string | null) => (key ? DEVICE_CATALOG.find((d) => d.key === key)?.iconKey ?? 'other' : 'other');
+  const iconByKey = itemIconKey;
 
   const sortedItems = useMemo(() => [...items].sort((a, b) => b.calibratedTl - a.calibratedTl), [items]);
   const selectedItem = items.find((it) => itemId(it.deviceKey, it.deviceName) === selected) ?? null;

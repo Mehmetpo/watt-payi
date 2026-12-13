@@ -1,3 +1,4 @@
+import { itemIconKey } from '../../../lib/customDevices';
 import { useMemo, type CSSProperties } from 'react';
 import { calculateBreakdown, type DeviceUsage } from '../../../lib/calc';
 import { Receipt, Zap } from 'lucide-react';
@@ -41,7 +42,7 @@ export function ResultStep({
   );
 
   const nameByKey = (key: string) => deviceName(key, [...DEVICE_CATALOG, ...extraDevices].find((d) => d.key === key)?.name ?? key);
-  const iconByKey = (key: string | null) => (key ? DEVICE_CATALOG.find((d) => d.key === key)?.iconKey ?? 'other' : 'other');
+  const iconByKey = itemIconKey;
 
   const quantityByKey = new Map(devices.map((d) => [d.key, d.quantity ?? 1]));
   // Nothing drops out of the split without saying so.
