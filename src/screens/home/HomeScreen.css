@@ -19,7 +19,7 @@
 .home-section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
 .home-devices { margin-top: .75rem; margin-bottom: 1.75rem; }
 .home-device {
-  position: relative; flex: none; width: 8.25rem; min-height: 11rem; padding: 1.1rem .75rem 3.1rem;
+  position: relative; flex: none; width: 8.25rem; min-height: 11rem; padding: 1.1rem .75rem .9rem;
   display: flex; flex-direction: column; align-items: center; text-align: center;
   border: 1px solid #222428; border-radius: 1.6rem; color: var(--ink); text-decoration: none;
   background: linear-gradient(180deg, var(--surface) 0%, #060607 100%);
@@ -28,12 +28,14 @@
 }
 .home-device:active { transform: scale(.97); }
 .home-device-name { margin-top: .7rem; font-size: .88rem; font-weight: 600; line-height: 1.2; }
-.home-device-tl { margin-top: .2rem; color: var(--ink-muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.home-device-tl { margin-top: .2rem; margin-bottom: .5rem; color: var(--ink-muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .home-device-trend {
-  position: absolute; right: .7rem; bottom: .7rem; width: 2.1rem; height: 2.1rem; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; background: var(--surface-sunken); color: var(--ink);
+  margin-top: auto; display: inline-flex; align-items: center; gap: .2rem;
+  padding: .25rem .55rem; border-radius: 999px;
+  font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums;
 }
-.home-device-trend.top { background: var(--accent); color: var(--on-accent); }
+.home-device-trend.up { background: var(--coral-soft); color: var(--coral); }
+.home-device-trend.down { background: var(--good-soft); color: var(--good); }
 @media (prefers-reduced-motion: reduce) {
   .home-head, .home-device { animation: none; }
   .home-device { transition: none; }

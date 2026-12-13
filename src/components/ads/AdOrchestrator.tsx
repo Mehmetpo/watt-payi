@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 import { useAuth } from '../../contexts/AuthContext';
+import { useOnboarding } from '../../contexts/OnboardingContext';
 import {
   initAds,
   setBannerWanted,
@@ -24,16 +25,20 @@ export function AdOrchestrator() {
   const { session } = useAuth();
   const location = useLocation();
   const userId = session?.user?.id ?? null;
+  // No banner over the first-run tour: the native view is layered above the
+  // WebView and covered the tour's buttons.
+  const onboarding = useOnboarding();
+  const bannerAllowed = !!userId && !onboarding.loading && onboarding.seen && !onboarding.open;
 
   // Layout effect so the banner's cached height is reserved (--ad-banner-height)
   // before first paint: the nav and every screen's bottom padding already
   // include the space on the first frame, so nothing animates on login. The
   // controller itself waits for initAds() before touching the native banner.
   useLayoutEffect(() => {
-    if (!userId) return;
+    if (!bannerAllowed) return;
     setBannerWanted(true);
     return () => setBannerWanted(false);
-  }, [userId]);
+  }, [bannerAllowed]);
 
   // Boot ads once the user is logged in (idempotent, promise-cached) so
   // interstitials / app-open work independently of the banner.

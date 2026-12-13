@@ -226,7 +226,7 @@ export function ProfileScreen() {
               <Label id="reminderDayLabel"><span className="profile-icon"><Bell size={18} strokeWidth={1.8} /></span>{t('profile.reminderDay')}</Label>
               <DayOfMonthPicker value={reminderDay} onChange={saveReminderDay} labelId="reminderDayLabel" />
             </div>
-            <div className="profile-field">
+            <div className="profile-field profile-field-stack">
               <Label htmlFor="budgetTl"><span className="profile-icon"><Target size={18} strokeWidth={1.8} /></span>{t('profile.budget')}</Label>
               <div className="profile-budget-input">
                 <Input

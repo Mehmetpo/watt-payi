@@ -1,10 +1,10 @@
-export const INTERSTITIAL_MIN_INTERVAL_MS = 180_000;
+export const INTERSTITIAL_MIN_INTERVAL_MS = 135_000;
 export const SESSION_INTERSTITIAL_CAP = 3;
-export const INITIAL_GRACE_MS = 90_000;
-export const APP_OPEN_MIN_INTERVAL_MS = 180_000;
+export const INITIAL_GRACE_MS = 60_000;
+export const APP_OPEN_MIN_INTERVAL_MS = 135_000;
 // Every app launch starts with a quiet period: no navigation / app-open
 // full-screen ad until the user has actually used the app for a while.
-export const SESSION_GRACE_MS = 120_000;
+export const SESSION_GRACE_MS = 50_000;
 
 export interface AdGateState {
   now: number;

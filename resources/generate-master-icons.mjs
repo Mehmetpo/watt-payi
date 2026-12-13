@@ -1,50 +1,75 @@
+// Renders the app icon + splash and writes every platform size.
+// Run from the repo root: node resources/generate-master-icons.mjs
 import sharp from 'sharp';
-import { mkdirSync } from 'node:fs';
+import { readdirSync, existsSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-// Bolt paths and gradient match the approved design in
-// docs/superpowers/specs/2026-08-21-release-prep-design.md.
-// Gradient stops are re-expressed at 0%/50%/100% (SVG stop-offset
-// cannot exceed 100%, unlike the CSS token's 0%/55%/130%) — this
-// preserves the same visual left-to-right color progression.
-const BOLT_PATHS = `
-    <path d="M10 30 L35 30 L20 55 L40 55 L15 90 L55 45 L35 45 L60 10 Z" fill="white" opacity="0.95"/>
-    <path d="M50 30 L75 30 L60 55 L80 55 L55 90 L95 45 L75 45 L100 10 Z" fill="white" opacity="0.55" transform="translate(-8,0)"/>
+// The original double-bolt mark, flat on the dark "Limon" theme.
+const FRONT = 'M10 30 L35 30 L20 55 L40 55 L15 90 L55 45 L35 45 L60 10 Z';
+const BACK = 'M50 30 L75 30 L60 55 L80 55 L55 90 L95 45 L75 45 L100 10 Z';
+const BG = '#0B0C0E';
+
+// Drawn around (51, 50).
+const BOLTS = `
+    <path d="${FRONT}" fill="#DDF730"/>
+    <path d="${BACK}" fill="#DDF730" opacity="0.4" transform="translate(-8,0)"/>
 `;
 
-const GRADIENT_DEFS = `
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6D5EF0"/>
-      <stop offset="50%" stop-color="#8F7FF5"/>
-      <stop offset="100%" stop-color="#FF5D5D"/>
-    </linearGradient>
-  </defs>
-`;
+function svg(size, scale, { bg = true, bolts = true } = {}) {
+  const t = `translate(${size / 2},${size / 2}) scale(${scale}) translate(-51,-50)`;
+  return Buffer.from(`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
+  ${bg ? `<rect width="${size}" height="${size}" fill="${BG}"/>` : ''}
+  ${bolts ? `<g transform="${t}">${BOLTS}</g>` : ''}
+</svg>`);
+}
 
-// Icon: bolt group scaled to occupy ~59% of the canvas width/height,
-// centered — leaves a safe margin so Android's adaptive-icon circular/
-// squircle mask doesn't clip the artwork.
-const ICON_SVG = `<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-  ${GRADIENT_DEFS}
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <g transform="translate(212,212) scale(6)">
-    ${BOLT_PATHS}
-  </g>
-</svg>`;
+const ICON = svg(1024, 6);
+const png = (input) => sharp(input).png().toBuffer();
+const icon = await png(ICON);
+const iconFg = await png(svg(1024, 6, { bg: false }));
+const iconBg = await png(svg(1024, 6, { bolts: false }));
+const splash = await png(svg(2732, 8.2));
 
-// Splash: bolt scaled much smaller (~30% of width) and centered, since
-// splash source gets cropped differently across phone aspect ratios.
-const SPLASH_SVG = `<svg width="2732" height="2732" viewBox="0 0 2732 2732" xmlns="http://www.w3.org/2000/svg">
-  ${GRADIENT_DEFS}
-  <rect width="2732" height="2732" fill="url(#bg)"/>
-  <g transform="translate(956,956) scale(8.2)">
-    ${BOLT_PATHS}
-  </g>
-</svg>`;
+writeFileSync('resources/icon.png', icon);
+writeFileSync('resources/splash.png', splash);
+// App Store rejects an icon with an alpha channel.
+await sharp(icon).flatten({ background: BG }).removeAlpha().png()
+  .toFile('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png');
+await sharp(icon).resize(512, 512).png().toFile('store-assets/play-store-ready/app-icon-512.png');
 
-mkdirSync('resources', { recursive: true });
+const iosSplash = 'ios/App/App/Assets.xcassets/Splash.imageset';
+for (const f of readdirSync(iosSplash).filter((f) => f.endsWith('.png'))) {
+  writeFileSync(join(iosSplash, f), splash);
+}
 
-await sharp(Buffer.from(ICON_SVG)).png().toFile('resources/icon.png');
-await sharp(Buffer.from(SPLASH_SVG)).png().toFile('resources/splash.png');
+const res = 'android/app/src/main/res';
+for (const dir of readdirSync(res)) {
+  if (dir.startsWith('mipmap-') && !dir.includes('anydpi')) {
+    const layers = {
+      'ic_launcher.png': icon,
+      'ic_launcher_round.png': icon,
+      'ic_launcher_foreground.png': iconFg,
+      'ic_launcher_background.png': iconBg,
+    };
+    for (const [name, source] of Object.entries(layers)) {
+      const file = join(res, dir, name);
+      if (!existsSync(file)) continue;
+      const { width } = await sharp(file).metadata();
+      let out = sharp(source).resize(width, width);
+      if (name === 'ic_launcher_round.png') {
+        out = out.composite([{
+          input: Buffer.from(`<svg width="${width}" height="${width}"><circle cx="${width / 2}" cy="${width / 2}" r="${width / 2}"/></svg>`),
+          blend: 'dest-in',
+        }]);
+      }
+      writeFileSync(file, await out.png().toBuffer());
+    }
+  }
+  const file = join(res, dir, 'splash.png');
+  if (dir.startsWith('drawable') && existsSync(file)) {
+    const { width, height } = await sharp(file).metadata();
+    writeFileSync(file, await sharp(splash).resize(width, height, { fit: 'cover' }).png().toBuffer());
+  }
+}
 
-console.log('Wrote resources/icon.png and resources/splash.png');
+console.log('Icons and splash screens written.');

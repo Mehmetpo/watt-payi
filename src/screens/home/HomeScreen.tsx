@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowDown, ArrowUp, Gauge, LayoutGrid, Lightbulb, Minus, Share2, Target, TrendingUp, WifiOff, Zap,
+  ArrowDown, ArrowUp, Gauge, LayoutGrid, Lightbulb, Share2, Target, TrendingUp, WifiOff, Zap,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { ApplianceVisual } from '../../components/ApplianceVisual';
@@ -296,22 +296,30 @@ export function HomeScreen() {
             <div className="home-devices home-scroll">
               {sortedItems.map((it, i) => {
                 const name = deviceName(it.deviceKey, it.deviceName);
-                const diff = deviceDiff(it);
-                const DiffIcon = !diff ? Minus : diff > 0 ? ArrowUp : ArrowDown;
+                // Only shown when it actually moved since last month.
+                const diff = Math.round(deviceDiff(it) ?? 0);
+                const DiffIcon = diff > 0 ? ArrowUp : ArrowDown;
                 return (
                   <Link
                     key={itemId(it.deviceKey, it.deviceName)}
                     to={`/history/${latestBill.id}`}
                     className="home-device"
                     style={{ '--i': i } as CSSProperties}
-                    aria-label={t('home.deviceDetail', { name })}
+                    aria-label={[
+                      t('home.deviceDetail', { name }),
+                      diff > 0 ? t('home.deviceUp', { name, amount: diff }) : '',
+                      diff < 0 ? t('home.deviceDown', { name, amount: -diff }) : '',
+                    ].filter(Boolean).join('. ')}
                   >
                     <ApplianceVisual iconKey={iconByKey(it.deviceKey)} size={40} imageSize={58} />
                     <span className="home-device-name">{name}</span>
                     <span className="home-device-tl">{number(Math.round(it.calibratedTl))} TL</span>
-                    <span className={'home-device-trend' + (i === 0 ? ' top' : '')} aria-hidden="true">
-                      <DiffIcon size={16} strokeWidth={2.4} />
-                    </span>
+                    {diff !== 0 && (
+                      <span className={'home-device-trend ' + (diff > 0 ? 'up' : 'down')}>
+                        <DiffIcon size={13} strokeWidth={2.6} aria-hidden="true" />
+                        {number(Math.abs(diff))} TL
+                      </span>
+                    )}
                   </Link>
                 );
               })}
