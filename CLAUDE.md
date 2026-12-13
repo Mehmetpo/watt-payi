@@ -55,16 +55,22 @@ a native WebView.
 This is the part of the app most worth understanding before touching bill/device logic:
 
 - **[calc.ts](src/lib/calc.ts)** — `calculateBreakdown()` splits one bill's TL total across the
-  user's selected devices for that month, given each device's watt/hours-per-week. If tracked
-  devices imply less kWh than the bill (`calcRatio < 1`), the shortfall is left as an untracked
-  "other" bucket rather than force-distributed; if they imply more (hours overestimated),
-  everything is scaled down proportionally instead, since "other" can't go negative.
-- **[learnCalibration.ts](src/lib/learnCalibration.ts)** — `learnDeviceCorrections()` fits a
-  per-device correction *factor* from the user's bill history via ridge-regularized coordinate
-  descent (closed-form per-device update, swept repeatedly until convergence), with exponential
-  recency decay so recent bills dominate the fit. Output feeds back into `calculateBreakdown()` as
-  `DeviceCorrection[]` so a device habitually under/over-estimated gets nudged toward reality over
-  time. History must be passed newest-first.
+  user's selected devices for that month, from each device's watt, hours/week and quantity, a rough
+  duty cycle per appliance type, and the billing period length. At least 5% of the bill
+  (`OTHER_RESERVE`) stays in an untracked "other" bucket; if the devices imply more than the rest,
+  they are scaled down proportionally. Nothing is "learned" from past bills: a total can't say which
+  appliance was overestimated (an earlier fitting layer gave order-dependent results and was removed).
+  Every selected device starts at a typical weekly usage
+  ([deviceCatalog.ts](src/data/deviceCatalog.ts)); washers, dishwashers and dryers are entered as
+  cycles per week. A new catalog appliance also needs a `devices_catalog` row, or saving a changed
+  wattage for it fails on the `user_devices` foreign key.
+  Weather-driven appliances default by season ([season.ts](src/lib/season.ts)) and hours copied from
+  another season are flagged; wash/dry programmes and lamp types just set the watt value
+  ([programs.ts](src/lib/programs.ts); lighting = watt per lamp × lamp count). Appliances the user
+  adds live in `user_devices` (`is_custom`) and appear in bills as `custom:<row id>`
+  ([customDevices.ts](src/lib/customDevices.ts)). Device TL figures are shown with `≈`.
+- **[billChange.ts](src/lib/billChange.ts)** — splits the difference between two bills into price,
+  days billed and daily usage; needs the printed kWh (`bills.kwh`) on both.
 - **[billExtraction.ts](src/lib/billExtraction.ts)** — takes a camera photo (via `@capacitor/camera`)
   and POSTs it to the `extract-bill` Supabase Edge Function, which OCRs/parses the bill total, unit
   rate, kWh, and period dates.
@@ -76,7 +82,7 @@ This is the part of the app most worth understanding before touching bill/device
 [AddFlow.tsx](src/screens/add/AddFlow.tsx) drives `BillStep → DevicesStep → UsageStep → ResultStep`
 ([src/screens/add/steps/](src/screens/add/steps/)) as one component holding all wizard state (not
 routed per-step). On reaching the result step it loads up to the last 12 bills
-(`HISTORY_WINDOW`), runs `learnDeviceCorrections`, then `calculateBreakdown`, and `saveBill()`
+(`HISTORY_WINDOW`), runs `calculateBreakdown`, and `saveBill()`
 writes one `bills` row + one `bill_items` row per device (plus an "Other" row when
 `otherTl > 1`) and upserts any watt values the user overrode into `user_devices` so the next
 Add flow starts from them. A best-effort `suggest-tip` Edge Function call (LLM-generated savings

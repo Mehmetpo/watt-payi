@@ -110,6 +110,14 @@
 .bill-value span { font-size: 1.4rem; font-weight: 700; }
 .bill-value--big input { width: auto; max-width: 80%; height: 3.25rem; font-size: 2.75rem; }
 .stat-card--wide .bill-value + .stat-card-note { margin-top: 0; padding-bottom: 3rem; }
+/* The whole card is the field's tap target: the label stretches over it, and
+   the value row lets taps through everywhere except the input itself. */
+.stat-card--tap { cursor: text; }
+.stat-card.bill-days { min-height: 0; }
+.stat-card.bill-days .bill-value + .stat-card-note { padding-bottom: 0; }
+.stat-card--tap .stat-card-label::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.stat-card--tap .bill-value, .stat-card--tap .stat-card-note, .stat-card--tap .add-field-warning { pointer-events: none; }
+.stat-card--tap .bill-value input { pointer-events: auto; }
 .stat-card--short:focus-within { border-color: #4A4D54; }
 
 /* ---- 2 Devices ---- */
@@ -161,6 +169,18 @@
 .usage-watt { display: flex; align-items: center; min-height: 3.25rem; margin-top: .75rem; border-top: 1px solid var(--line); color: var(--ink-muted); font-size: .88rem; }
 .usage-watt input { flex: 1; min-width: 0; height: 2.75rem; padding: 0 .3rem 0 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: .95rem; font-weight: 600; text-align: right; }
 .usage-watt:focus-within { border-top-color: var(--accent); }
+.usage-stale { display: flex; align-items: center; gap: .75rem; margin: 0 0 1rem; padding: .35rem .35rem .35rem .9rem; border-radius: 1rem; background: var(--surface-sunken); text-align: left; }
+.usage-stale p { flex: 1; margin: 0; color: var(--ink); font-size: .8rem; line-height: 1.35; }
+.usage-stale button { flex: none; min-width: 3.5rem; min-height: 2.75rem; padding: 0 .8rem; border: 0; border-radius: 999px; background: var(--surface); color: var(--accent); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; }
+.usage-programs { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin-top: .9rem; }
+.usage-programs button { min-height: 2.75rem; padding: 0 .9rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-muted); font: inherit; font-size: .82rem; font-weight: 500; cursor: pointer; }
+.usage-programs button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.usage-programs button:focus-visible, .usage-stale button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.usage-qty { display: flex; align-items: center; gap: .25rem; margin-left: auto; }
+.usage-qty button { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: var(--surface-sunken); color: var(--ink); font: inherit; font-size: 1.2rem; cursor: pointer; }
+.usage-qty button:disabled { opacity: .4; cursor: default; }
+.usage-qty button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.usage-qty output { min-width: 2rem; text-align: center; color: var(--ink); font-size: .95rem; font-weight: 600; }
 
 /* ---- 4 Result ---- */
 .result-in {
@@ -170,24 +190,7 @@
 @keyframes result-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .result-in { animation: none; } }
 
-.result-learning {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: .9rem; padding: 3rem 1rem; text-align: center;
-}
-.result-learning-dots { display: flex; gap: .45rem; }
-.result-learning-dots span {
-  width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
-  animation: result-learning-dot 1.1s var(--ease-out) infinite;
-}
-.result-learning-dots span:nth-child(2) { animation-delay: .15s; }
-.result-learning-dots span:nth-child(3) { animation-delay: .3s; }
-@keyframes result-learning-dot {
-  0%, 60%, 100% { transform: translateY(0); opacity: .5; }
-  30% { transform: translateY(-6px); opacity: 1; }
-}
-.result-learning p { color: var(--ink-muted); font-size: .85rem; font-weight: 600; margin: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .result-learning-dots span { animation: none; opacity: 1; }
 }
 
 
@@ -252,3 +255,18 @@
 .add-leave-go { background: var(--surface-sunken); color: var(--coral); }
 .add-leave-stay:focus-visible, .add-leave-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .add-leave { animation: none; } }
+
+.custom-devices { margin-top: .9rem; }
+.custom-open { display: flex; align-items: center; justify-content: center; gap: .4rem; width: 100%; min-height: 3rem; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.custom-form { display: grid; gap: .75rem; padding: 1.1rem; border: 1px solid #222428; border-radius: 1.6rem; background: var(--surface); }
+.custom-form label { display: grid; gap: .3rem; color: var(--ink-muted); font-size: .84rem; }
+.custom-form input { height: 3rem; padding: 0 .9rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--surface-sunken); color: var(--ink); font: inherit; font-size: 1rem; }
+.custom-hint { margin: 0; color: var(--ink-muted); font-size: .8rem; }
+.custom-actions { display: flex; gap: .5rem; }
+.custom-actions button { flex: 1; min-height: 2.9rem; border: 0; border-radius: 999px; background: var(--surface-sunken); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.custom-actions button.primary { background: var(--accent); color: var(--on-accent); }
+.custom-list { margin: .6rem 0 0; padding: 0; list-style: none; }
+.custom-list li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; color: var(--ink-muted); font-size: .88rem; }
+.custom-list button.custom-confirm { width: auto; padding: 0 .5rem; color: var(--coral); font: inherit; font-weight: 700; }
+.custom-list button { display: grid; place-items: center; min-width: 2.75rem; width: 2.75rem; height: 2.75rem; border: 0; background: none; color: var(--ink-muted); cursor: pointer; }
+.custom-open:focus-visible, .custom-actions button:focus-visible, .custom-list button:focus-visible, .custom-form input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }

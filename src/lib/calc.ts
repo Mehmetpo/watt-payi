@@ -2,6 +2,8 @@ export interface DeviceUsage {
   key: string;
   watt: number;
   hoursPerWeek: number;
+  /** How many of this appliance the home has. Defaults to 1. */
+  quantity?: number;
 }
 
 export interface BillCalibration {
@@ -14,18 +16,11 @@ export interface BillCalibration {
   periodDays?: number;
 }
 
-export interface DeviceCorrection {
-  key: string;
-  factor: number;
-  confidence: number;
-}
-
 export interface DeviceShare {
   key: string;
   monthlyKwhRaw: number;
   calibratedTl: number;
   pctShare: number;
-  correctionFactor: number;
 }
 
 export interface CalcResult {
@@ -46,9 +41,9 @@ export const WEEKS_PER_MONTH = 4.345;
 export const OTHER_RESERVE = 0.05;
 
 /**
- * Compressor/thermostat devices draw their rated watts only part of the time they are "on", so
- * 168 h/week × nameplate watts would overstate them by 2-3×. Everything else is assumed to run at
- * rated power for the hours the user enters.
+ * Average draw as a share of rated watts while the appliance is "on". Compressors, thermostats and
+ * wash programmes only pull rated power part of the time, so hours × nameplate watts would overstate
+ * them by 2-3×. These are rough estimates, not measurements. Unlisted appliances count in full.
  */
 const DUTY_CYCLE: Record<string, number> = {
   fridge: 0.35,
@@ -61,6 +56,12 @@ const DUTY_CYCLE: Record<string, number> = {
   spaceheater: 0.7,
   electricblanket: 0.5,
   aquarium: 0.5,
+  washer: 0.5,
+  dishwasher: 0.35,
+  dryer: 0.8,
+  oven: 0.55,
+  iron: 0.45,
+  stove: 0.6,
 };
 
 export function dutyCycle(key: string): number {
@@ -78,7 +79,7 @@ export function monthlyKwh(device: DeviceUsage): number {
 
 /** kWh a device really consumes over the billing period (duty cycle + period length applied). */
 export function deviceKwh(device: DeviceUsage, weeks: number = WEEKS_PER_MONTH): number {
-  return (device.watt / 1000) * device.hoursPerWeek * dutyCycle(device.key) * weeks;
+  return (device.watt / 1000) * device.hoursPerWeek * dutyCycle(device.key) * (device.quantity ?? 1) * weeks;
 }
 
 /**
@@ -86,20 +87,15 @@ export function deviceKwh(device: DeviceUsage, weeks: number = WEEKS_PER_MONTH):
  * household actually paid. Whatever the tracked devices don't explain is the "other" slice; it never
  * shrinks below OTHER_RESERVE of the bill, because some consumption is always untracked — if the
  * entered hours imply more than the rest of the bill, devices are scaled down proportionally.
+ * A bill total can't say which appliance was overestimated, so nothing is "learned" from history.
  */
 export function calculateBreakdown(
   devices: DeviceUsage[],
-  bill: BillCalibration,
-  corrections: DeviceCorrection[] = []
+  bill: BillCalibration
 ): CalcResult {
-  const factorByKey = new Map(corrections.map((c) => [c.key, c.factor]));
   const weeks = weeksInPeriod(bill.periodDays);
 
-  const rows = devices.map((d) => {
-    const factor = factorByKey.get(d.key) ?? 1;
-    const kwhRaw = deviceKwh(d, weeks);
-    return { key: d.key, kwhAdjusted: kwhRaw * factor, factor };
-  });
+  const rows = devices.map((d) => ({ key: d.key, kwhAdjusted: deviceKwh(d, weeks) }));
 
   const totalAdjKwh = rows.reduce((sum, r) => sum + r.kwhAdjusted, 0);
 
@@ -115,7 +111,6 @@ export function calculateBreakdown(
         monthlyKwhRaw: r.kwhAdjusted,
         calibratedTl: 0,
         pctShare: 0,
-        correctionFactor: r.factor,
       })),
       otherKwh: 0,
       otherTl: 0,
@@ -138,7 +133,6 @@ export function calculateBreakdown(
       monthlyKwhRaw: kwh,
       calibratedTl: tl,
       pctShare: (tl / bill.billTl) * 100,
-      correctionFactor: r.factor,
     };
   });
 

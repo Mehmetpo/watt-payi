@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ChevronRight, FileClock, TrendingUp, WifiOff, Zap } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, FileClock, TrendingUp, WifiOff } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { detectRisingDevices, type BillWithItems } from '../../lib/trends';
-import { summarizeBills } from '../../lib/billStats';
+import { monthSlots, summarizeBills } from '../../lib/billStats';
 import { useI18n } from '../../i18n/I18nContext';
 import { Skeleton } from '../../components/ui/skeleton';
-import { Sparkline } from '../../components/Sparkline';
 import { EmptyState } from '../../components/EmptyState';
 import '../../styles/bento.css';
 import './HistoryScreen.css';
@@ -20,15 +19,17 @@ interface BillRow {
 /** Rising devices listed before collapsing the rest into a count. */
 const RISING_SHOWN = 3;
 
-/** How many recent bills the trend line covers. */
-const TREND_WINDOW = 12;
+/** Months shown in the chart. */
+const CHART_MONTHS = 6;
 
 export function HistoryScreen() {
-  const { t, number, percent, period, deviceName } = useI18n();
+  const { t, lang, number, percent, period, deviceName } = useI18n();
   const [bills, setBills] = useState<BillRow[]>([]);
   const [rising, setRising] = useState<{ deviceName: string; months: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Month tapped in the chart; the newest bill until then. */
+  const [picked, setPicked] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -75,33 +76,87 @@ export function HistoryScreen() {
   }, [load]);
 
   const summary = summarizeBills(bills);
+  const slots = monthSlots(bills, CHART_MONTHS);
+  const maxTotal = Math.max(1, ...slots.map((s) => s.bill?.total_tl ?? 0));
+  const shown = bills.find((b) => b.period_month === picked) ?? bills[0];
+  const before = shown ? bills[bills.indexOf(shown) + 1] : undefined;
+  const change = before ? ((shown.total_tl - before.total_tl) / before.total_tl) * 100 : null;
+  const shortMonth = (iso: string) =>
+    new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'tr-TR', { month: 'short', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 7)}-15T00:00:00Z`));
+  const years = [...new Set(bills.map((b) => b.period_month.slice(0, 4)))];
 
   return (
     <div className="history-shell">
       <header className="history-in" style={{ '--i': 0 } as CSSProperties}>
-        {bills.length > 0 && <span className="history-eyebrow">{t('history.count', { n: bills.length })}</span>}
+        {bills.length > 0 && (
+          <span className="history-eyebrow">
+            {bills.length === 1 ? t('history.countOne') : t('history.count', { n: bills.length })}
+          </span>
+        )}
         <h1>{t('history.title')}</h1>
       </header>
 
+      {!loading && !error && shown && (
+        <section className="history-hero history-in" style={{ '--i': 1 } as CSSProperties}>
+          <div className="history-hero-head" aria-live="polite">
+            <span className="history-hero-month">{period(shown.period_month)}</span>
+            <strong>{number(Math.round(shown.total_tl))} <small>TL</small></strong>
+            {change === null ? (
+              <span className="history-hero-note">{t('history.first')}</span>
+            ) : (
+              <span className="history-hero-note">
+                <span className={'delta-pill' + (change > 0 ? ' up' : '')}>
+                  {percent(Math.abs(change).toFixed(0))}
+                  {change > 0 ? <ArrowUp size={12} strokeWidth={3} /> : <ArrowDown size={12} strokeWidth={3} />}
+                </span>
+                {t('history.vsPrevious')}
+              </span>
+            )}
+          </div>
+
+          <div className="history-chart" role="group" aria-label={t('history.chartAria')}>
+            {slots.map(({ month, bill }, i) => (
+              <button
+                key={month}
+                type="button"
+                className="history-col"
+                style={{ '--i': i } as CSSProperties}
+                disabled={!bill}
+                aria-pressed={bill ? bill.id === shown.id : undefined}
+                aria-label={bill ? `${period(month)}: ${number(Math.round(bill.total_tl))} TL` : t('history.noBillMonth', { month: period(month) })}
+                onClick={() => bill && setPicked(bill.period_month)}
+              >
+                <span className="history-col-track">
+                  <span
+                    className="history-col-bar"
+                    style={bill ? { height: `${Math.max(8, (bill.total_tl / maxTotal) * 100)}%` } : undefined}
+                  />
+                </span>
+                <span className="history-col-label">{shortMonth(month)}</span>
+              </button>
+            ))}
+          </div>
+
+          <Link to={`/history/${shown.id}`} className="history-hero-open">
+            {t('history.open')}
+            <ChevronRight size={18} strokeWidth={2.4} aria-hidden="true" />
+          </Link>
+        </section>
+      )}
+
       {!loading && !error && summary && (
-        <div className="bento history-in" style={{ '--i': 1 } as CSSProperties}>
-          <div className="stat-card stat-card--glow stat-card--wide">
-            <span className="stat-card-label">
-              <Zap size={17} className="stat-card-lime" fill="currentColor" strokeWidth={0} />
-              {t('history.average')}
-            </span>
-            <strong>{number(summary.averageTl)} <small>TL</small></strong>
-            <Sparkline points={bills.slice(0, TREND_WINDOW).map((b) => b.total_tl).reverse()} />
-          </div>
-          <div className="stat-card stat-card--short">
-            <span className="stat-card-label"><ArrowUp size={17} strokeWidth={2.2} />{t('history.highest')}</span>
-            <strong>{number(summary.highestTl)} <small>TL</small></strong>
-          </div>
-          <div className="stat-card stat-card--short">
-            <span className="stat-card-label"><ArrowDown size={17} strokeWidth={2.2} />{t('history.lowest')}</span>
-            <strong>{number(summary.lowestTl)} <small>TL</small></strong>
-          </div>
-        </div>
+        <dl className="history-stats history-in" style={{ '--i': 2 } as CSSProperties}>
+          {([
+            ['history.average', summary.averageTl],
+            ['history.highest', summary.highestTl],
+            ['history.lowest', summary.lowestTl],
+          ] as const).map(([key, value]) => (
+            <div key={key}>
+              <dt>{t(key)}</dt>
+              <dd>{number(Math.round(value))} <small>TL</small></dd>
+            </div>
+          ))}
+        </dl>
       )}
 
       {rising.length > 0 && (
@@ -144,54 +199,46 @@ export function HistoryScreen() {
             actionLabel={t('history.emptyAction')}
           />
         </div>
-      ) : (
-        <div className="history-list">
-          {(() => {
-            const maxTotal = Math.max(...bills.map((b) => b.total_tl));
-            const showBars = bills.length >= 2;
-            return bills.map((bill, i) => {
-              const prev = bills[i + 1];
-              const delta = prev ? ((bill.total_tl - prev.total_tl) / prev.total_tl) * 100 : null;
-              return (
-                <Link
-                  key={bill.id}
-                  to={`/history/${bill.id}`}
-                  className="history-row"
-                  style={{ '--i': i } as CSSProperties}
-                >
-                  <div className="history-row-main">
-                    <div className="history-row-top">
-                      <span className="month">{period(bill.period_month)}</span>
-                      {delta !== null && (
-                        <span className={'delta-pill' + (delta > 0 ? ' up' : '')}>
-                          {percent(Math.abs(delta).toFixed(0))}
-                          {delta > 0 ? <ArrowUp size={12} strokeWidth={3} /> : <ArrowDown size={12} strokeWidth={3} />}
-                        </span>
-                      )}
-                      <span className="amount mono">{number(Math.round(bill.total_tl))} TL</span>
-                    </div>
-                    {showBars && (
-                      <div className="history-row-track">
-                        <div
-                          className={'history-row-bar' + (i === 0 ? ' latest' : '')}
-                          style={{ transform: `scaleX(${Math.max(0.04, bill.total_tl / maxTotal)})` }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                  <span className={'history-row-go' + (i === 0 ? ' latest' : '')} aria-hidden="true">
-                    <ChevronRight size={17} strokeWidth={2.4} />
-                  </span>
-                </Link>
-              );
-            });
-          })()}
-        </div>
-      )}
+      ) : bills.length > 1 ? (
+        <section className="history-all">
+          <h2>{t('history.all')}</h2>
+          {years.map((year) => (
+            <div key={year}>
+              {years.length > 1 && <h3>{year}</h3>}
+              <ul className="history-list">
+                {bills.filter((b) => b.period_month.startsWith(year)).map((bill) => {
+                  const i = bills.indexOf(bill);
+                  const prev = bills[i + 1];
+                  const delta = prev ? ((bill.total_tl - prev.total_tl) / prev.total_tl) * 100 : null;
+                  return (
+                    <li key={bill.id} style={{ '--i': i } as CSSProperties}>
+                      <Link to={`/history/${bill.id}`} className="history-row">
+                        <span className="month">{period(bill.period_month)}</span>
+                        {delta !== null && (
+                          <span className={'history-row-delta' + (delta > 0 ? ' up' : '')}>
+                            {delta > 0 ? <ArrowUp size={12} strokeWidth={3} /> : <ArrowDown size={12} strokeWidth={3} />}
+                            {percent(Math.abs(delta).toFixed(0))}
+                          </span>
+                        )}
+                        <span className="amount mono">{number(Math.round(bill.total_tl))} TL</span>
+                        <ChevronRight className="history-row-chevron" size={17} strokeWidth={2.4} aria-hidden="true" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </section>
+      ) : null}
 
       {!loading && !error && bills.length >= 1 && bills.length < 3 && (
         <Link to="/add" className="history-nudge history-state-in">
-          <span>{t('history.nudge')}</span>
+          <span className="history-progress" aria-hidden="true">
+            {[0, 1, 2].map((i) => <i key={i} className={i < bills.length ? 'on' : undefined} />)}
+          </span>
+          <span className="history-progress-count">{t('history.progress', { n: bills.length })}</span>
+          <span className="history-nudge-text">{t('history.nudge')}</span>
           <span className="history-nudge-cta">{t('history.nudgeCta')}</span>
         </Link>
       )}

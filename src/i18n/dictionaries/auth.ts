@@ -1,7 +1,13 @@
 // Login, sign-up and password-reset copy.
 export const tr = {
   'auth.tagline': 'Faturanı cihaz cihaz takip et.',
-  'auth.title': 'Hoş geldin',
+  'auth.title': 'Tekrar hoş geldin',
+  'auth.welcome': 'Watt Payı’na hoş geldin',
+  'auth.createTitle': 'Hesabını oluştur',
+  'auth.start': 'Başla',
+  'auth.haveAccount': 'Zaten hesabın var mı?',
+  'auth.logIn': 'Giriş yap',
+  'auth.back': 'Geri',
   'auth.hint': 'Hesabın yoksa bu e-posta ve şifreyle hemen oluşturulur.',
   'auth.continue': 'Devam et',
   'auth.recheck': 'Bu e-postayla hesap yok, senin için oluşturuyoruz. Doğrulama kutusu çıkarsa bir kez daha işaretle.',
@@ -36,7 +42,13 @@ export const tr = {
 
 export const en: Record<keyof typeof tr, string> = {
   'auth.tagline': 'Track your bill, appliance by appliance.',
-  'auth.title': 'Welcome',
+  'auth.title': 'Welcome back',
+  'auth.welcome': 'Welcome to Watt Payı',
+  'auth.createTitle': 'Create your account',
+  'auth.start': 'Get started',
+  'auth.haveAccount': 'Already have an account?',
+  'auth.logIn': 'Log in',
+  'auth.back': 'Back',
   'auth.hint': 'No account yet? We’ll create one with this email and password.',
   'auth.continue': 'Continue',
   'auth.recheck': 'No account with this email yet, creating one for you. If the verification box appears, tick it once more.',

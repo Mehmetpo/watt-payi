@@ -1,0 +1,9 @@
+.change-reasons { margin: 1rem 0; padding: 1.1rem 1.25rem; border: 1px solid #222428; border-radius: 1.6rem; background: var(--surface); }
+.change-reasons h2 { margin: 0 0 .35rem; font-size: .95rem; }
+.change-reasons ul { margin: 0; padding: 0; list-style: none; }
+.change-reasons li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; color: var(--ink-muted); font-size: .9rem; }
+.change-reasons li + li { border-top: 1px solid var(--line); }
+.change-reasons strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.change-reasons strong.up { color: var(--coral); }
+.change-reasons strong.down { color: var(--good); }
+.change-reasons p { margin: 0; color: var(--ink-muted); font-size: .85rem; }

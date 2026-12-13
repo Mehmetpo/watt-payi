@@ -5,20 +5,22 @@ import { BillStep, type BillStepValue } from './steps/BillStep';
 import { DevicesStep } from './steps/DevicesStep';
 import { UsageStep } from './steps/UsageStep';
 import { ResultStep } from './steps/ResultStep';
-import { calculateBreakdown, type CalcResult, type DeviceCorrection, type DeviceUsage } from '../../lib/calc';
-import { learnDeviceCorrections, type HistoricalBillSample } from '../../lib/learnCalibration';
+import { calculateBreakdown, type CalcResult, type DeviceUsage } from '../../lib/calc';
 import { requestInterstitial } from '../../lib/ads';
 import { DEVICE_CATALOG, defaultHoursPerWeek } from '../../data/deviceCatalog';
 import { setNavGuard } from '../../lib/navGuard';
 import { supabase } from '../../lib/supabaseClient';
 import { monthKeyFromIso, monthKeyOf, shiftMonth } from '../../lib/periodMonth';
 import { useI18n } from '../../i18n/I18nContext';
+import { isSeasonal, seasonOf } from '../../lib/season';
+import { customEntry, customId, customKey, type CustomDevice } from '../../lib/customDevices';
+import { DEFAULT_LAMPS, isOldLightingWatt, toLamps } from '../../lib/programs';
 import { Button } from '../../components/ui/button';
 import '../../styles/bento.css';
 import './AddFlow.css';
 
 const OTHER_DEVICE_NAME = 'Diğer / Bilinmeyen Tüketim';
-const HISTORY_WINDOW = 12; // how many past bills feed the learned calibration
+const HISTORY_WINDOW = 12; // past bills used for the last-bill hint and the saved device set
 
 const STEP_KEYS = ['bill', 'devices', 'usage', 'result'];
 const STEP_ICONS = [ReceiptText, Plug, Clock, ChartPie];
@@ -66,11 +68,23 @@ export function AddFlow() {
 
   // The usage step shows one device at a time; the footer button walks through them.
   const [usageIndex, setUsageIndex] = useState(0);
-  const chosenDevices = DEVICE_CATALOG.filter((d) => selectedDevices.has(d.key));
+  const [customDevices, setCustomDevices] = useState<CustomDevice[]>([]);
+  const customEntries = customDevices.map(customEntry);
+  /** The catalogue plus what this household added. */
+  const catalog = [...DEVICE_CATALOG, ...customEntries];
+  const chosenDevices = catalog.filter((d) => selectedDevices.has(d.key));
   const usageHasNext = step === 2 && usageIndex < chosenDevices.length - 1;
+
+  function forgetUsage(key: string) {
+    editedWattsRef.current.delete(key);
+    const without = (prev: ReadonlySet<string>) => new Set([...prev].filter((k) => k !== key));
+    setCopiedKeys(without);
+    setCheckedKeys(without);
+  }
 
   function toggleDevice(key: string) {
     const adding = !selectedDevices.has(key);
+    if (!adding) forgetUsage(key);
     setSelectedDevices((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
@@ -82,32 +96,83 @@ export function AddFlow() {
     setUsageByKey((prev) => {
       const next = new Map(prev);
       if (!adding) next.delete(key);
-      else if (!next.has(key) && defaultHoursPerWeek(key) > 0) {
-        const watt = deviceOverrides.get(key) ?? DEVICE_CATALOG.find((d) => d.key === key)?.defaultWatt ?? 0;
-        next.set(key, { key, watt, hoursPerWeek: defaultHoursPerWeek(key) });
-      }
+      else if (!next.has(key)) next.set(key, freshUsage(key));
       return next;
     });
   }
 
+  function freshUsage(key: string): DeviceUsage {
+    const watt = deviceOverrides.get(key) ?? catalog.find((d) => d.key === key)?.defaultWatt ?? 0;
+    const usage = { key, watt, hoursPerWeek: defaultHoursPerWeek(key, bill.periodMonth) };
+    return key === 'lighting' ? { ...usage, quantity: DEFAULT_LAMPS } : usage;
+  }
+
   const [usageByKey, setUsageByKey] = useState<Map<string, DeviceUsage>>(new Map());
   const [deviceOverrides, setDeviceOverrides] = useState<Map<string, number>>(new Map());
+  /** Devices whose wattage the user changed here: the only ones worth remembering. */
+  const editedWattsRef = useRef(new Set<string>());
+
+  // Saved wattages can arrive after a device was already picked.
+  useEffect(() => {
+    setUsageByKey((prev) => {
+      const next = new Map(prev);
+      for (const [key, usage] of prev) {
+        const watt = deviceOverrides.get(key);
+        if (watt !== undefined && !editedWattsRef.current.has(key)) next.set(key, { ...usage, watt });
+      }
+      return next;
+    });
+  }, [deviceOverrides]);
 
   useEffect(() => {
     async function loadOverrides() {
       const { data } = await supabase.from('user_devices').select('device_key, watt').eq('is_custom', false);
       const overrides = new Map<string, number>();
       for (const row of data ?? []) {
-        if (row.device_key) overrides.set(row.device_key, row.watt);
+        const oldLighting = row.device_key === 'lighting' && isOldLightingWatt(row.watt);
+        if (row.device_key && !oldLighting) overrides.set(row.device_key, row.watt);
       }
       setDeviceOverrides(overrides);
     }
     loadOverrides();
+    supabase
+      .from('user_devices')
+      .select('id, custom_name, watt')
+      .eq('is_custom', true)
+      .order('created_at')
+      .then(({ data }) => setCustomDevices((data ?? []).map((row) => ({ id: row.id, name: row.custom_name, watt: row.watt }))));
   }, []);
 
-  const [billHistory, setBillHistory] = useState<HistoricalBillSample[]>([]);
+  async function addCustomDevice(name: string, watt: number): Promise<boolean> {
+    const { data: userData } = await supabase.auth.getUser();
+    const userId = userData.user?.id;
+    if (!userId) return false;
+    const { data, error } = await supabase
+      .from('user_devices')
+      .insert({ user_id: userId, custom_name: name, watt, is_custom: true })
+      .select('id')
+      .single();
+    if (error || !data) return false;
+    const key = customKey(data.id);
+    setCustomDevices((prev) => [...prev, { id: data.id, name, watt }]);
+    setSelectedDevices((prev) => new Set(prev).add(key));
+    setUsageByKey((prev) => new Map(prev).set(key, { key, watt, hoursPerWeek: defaultHoursPerWeek(key, bill.periodMonth) }));
+    return true;
+  }
+
+  async function removeCustomDevice(key: string) {
+    const id = customId(key);
+    if (!id) return;
+    const { error } = await supabase.from('user_devices').delete().eq('id', id);
+    if (error) return;
+    forgetUsage(key);
+    setSelectedDevices((prev) => new Set([...prev].filter((k) => k !== key)));
+    setUsageByKey((prev) => new Map([...prev].filter(([k]) => k !== key)));
+    setCustomDevices((prev) => prev.filter((d) => d.id !== id));
+  }
+
+  const [billHistory, setBillHistory] = useState<{ billTl: number; month: string; items: DeviceUsage[] }[]>([]);
   const [takenMonths, setTakenMonths] = useState<ReadonlySet<string>>(new Set());
-  const [historyLoaded, setHistoryLoaded] = useState(false);
 
   useEffect(() => {
     supabase
@@ -129,92 +194,96 @@ export function AddFlow() {
     async function loadHistory() {
       const { data: bills } = await supabase
         .from('bills')
-        .select('id, total_tl, rate_tl_per_kwh')
+        .select('id, total_tl, period_month')
         .order('period_month', { ascending: false })
         .limit(HISTORY_WINDOW);
 
-      if (!bills || bills.length === 0) {
-        setHistoryLoaded(true);
-        return;
-      }
+      if (!bills || bills.length === 0) return;
 
       const { data: items } = await supabase
         .from('bill_items')
-        .select('bill_id, device_key, watt, hours_per_week')
+        .select('bill_id, device_key, watt, hours_per_week, quantity')
         .in(
           'bill_id',
           bills.map((b) => b.id)
         );
 
-      const itemsByBill = new Map<string, { key: string; watt: number; hoursPerWeek: number }[]>();
+      const itemsByBill = new Map<string, DeviceUsage[]>();
       for (const row of items ?? []) {
         if (!row.device_key) continue; // skip the "other/unknown" pseudo-row from earlier bills
         const list = itemsByBill.get(row.bill_id) ?? [];
-        list.push({ key: row.device_key, watt: row.watt, hoursPerWeek: row.hours_per_week });
+        list.push({ key: row.device_key, watt: row.watt, hoursPerWeek: row.hours_per_week, quantity: row.quantity });
         itemsByBill.set(row.bill_id, list);
       }
 
-      setBillHistory(
-        bills.map((b) => ({
-          ratePerKwh: b.rate_tl_per_kwh,
-          billTl: b.total_tl,
-          items: itemsByBill.get(b.id) ?? [],
-        }))
-      );
-      setHistoryLoaded(true);
+      setBillHistory(bills.map((b) => ({ billTl: b.total_tl, month: b.period_month, items: itemsByBill.get(b.id) ?? [] })));
     }
     loadHistory();
   }, []);
-
-  const [corrections, setCorrections] = useState<DeviceCorrection[]>([]);
-  const [learning, setLearning] = useState(false);
-  const learnedRef = useRef(false);
-
-  useEffect(() => {
-    if (step !== 3 || !historyLoaded || learnedRef.current) return;
-    learnedRef.current = true;
-
-    if (billHistory.length === 0) {
-      setCorrections([]);
-      return;
-    }
-
-    setLearning(true);
-    const timer = setTimeout(() => {
-      setCorrections(learnDeviceCorrections(billHistory));
-      setLearning(false);
-    }, 550);
-    return () => clearTimeout(timer);
-  }, [step, historyLoaded, billHistory]);
 
   // The device set from the most recent bill, offered as a one-tap starting point.
   const savedDevices = billHistory[0]?.items ?? [];
   const [savedChoice, setSavedChoice] = useState<'pending' | 'saved' | 'fresh'>('pending');
 
   function useSavedDevices() {
-    const sanitized = savedDevices.filter((d) => DEVICE_CATALOG.some((c) => c.key === d.key));
+    const sanitized = savedDevices.filter((d) => catalog.some((c) => c.key === d.key));
     setSelectedDevices(new Set(sanitized.map((d) => d.key)));
-    setUsageByKey(new Map(sanitized.map((d) => [d.key, { key: d.key, watt: d.watt, hoursPerWeek: d.hoursPerWeek }])));
+    // Hours and counts come from that bill; the wattage is today's saved or typical one.
+    editedWattsRef.current.clear();
+    setUsageByKey(new Map(sanitized.map((d) => [d.key, { ...toLamps(d), watt: freshUsage(d.key).watt }])));
+    setCopiedKeys(new Set(sanitized.map((d) => d.key)));
     setSavedChoice('saved');
+    setCopiedFrom(billHistory[0]?.month ?? null);
+    setCheckedKeys(new Set());
     goToStep(2);
+    // Open on the first appliance whose copied hours are from another season.
+    if (billHistory[0] && seasonOf(billHistory[0].month) !== seasonOf(bill.periodMonth)) {
+      const first = catalog.filter((c) => sanitized.some((d) => d.key === c.key)).findIndex((c) => isSeasonal(c.key));
+      if (first > 0) setUsageIndex(first);
+    }
   }
 
   function startFreshDevices() {
     setSelectedDevices(new Set());
     setUsageByKey(new Map());
     setSavedChoice('fresh');
+    setCopiedFrom(null);
+    setCopiedKeys(new Set());
+    setCheckedKeys(new Set());
+    editedWattsRef.current.clear();
   }
 
   function updateUsage(key: string, patch: Partial<DeviceUsage>) {
+    if (patch.hoursPerWeek !== undefined) confirmUsage(key);
+    if (patch.watt !== undefined) editedWattsRef.current.add(key);
+    setUsageByKey((prev) => new Map(prev).set(key, { ...(prev.get(key) ?? freshUsage(key)), ...patch }));
+  }
+
+  /** The month the hours were copied from, when the saved device set was used. */
+  const [copiedFrom, setCopiedFrom] = useState<string | null>(null);
+  const [checkedKeys, setCheckedKeys] = useState<ReadonlySet<string>>(new Set());
+  /** Devices still carrying hours copied from that month. */
+  const [copiedKeys, setCopiedKeys] = useState<ReadonlySet<string>>(new Set());
+  const confirmUsage = (key: string) => setCheckedKeys((prev) => new Set(prev).add(key));
+  // Hours copied from another season that nobody has looked at yet.
+  const staleKeys = new Set(
+    copiedFrom && seasonOf(copiedFrom) !== seasonOf(bill.periodMonth)
+      ? [...selectedDevices].filter((key) => copiedKeys.has(key) && isSeasonal(key) && !checkedKeys.has(key))
+      : []
+  );
+
+  // Another bill month can mean another season: untouched typical hours follow it.
+  useEffect(() => {
     setUsageByKey((prev) => {
       const next = new Map(prev);
-      const catalogEntry = DEVICE_CATALOG.find((d) => d.key === key)!;
-      const defaultWatt = deviceOverrides.get(key) ?? catalogEntry.defaultWatt;
-      const current = next.get(key) ?? { key, watt: defaultWatt, hoursPerWeek: defaultHoursPerWeek(key) };
-      next.set(key, { ...current, ...patch });
+      for (const [key, usage] of prev) {
+        if (isSeasonal(key) && !copiedKeys.has(key) && !checkedKeys.has(key)) {
+          next.set(key, { ...usage, hoursPerWeek: defaultHoursPerWeek(key, bill.periodMonth) });
+        }
+      }
       return next;
     });
-  }
+  }, [bill.periodMonth]);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -224,7 +293,8 @@ export function AddFlow() {
   // Best-effort: asks Claude for a short savings tip about the priciest device and stores it on
   // the bill once ready. Never blocks or fails the save — a missing tip just means no tip shown.
   async function generateTip(billId: string, result: CalcResult, devices: DeviceUsage[]) {
-    const top = [...result.items].filter((it) => it.calibratedTl > 0).sort((a, b) => b.calibratedTl - a.calibratedTl)[0];
+    // Catalogue appliances only: a household's own wording never goes into the prompt.
+    const top = [...result.items].filter((it) => it.calibratedTl > 0 && !customId(it.key)).sort((a, b) => b.calibratedTl - a.calibratedTl)[0];
     if (!top) return;
 
     const catalogEntry = DEVICE_CATALOG.find((d) => d.key === top.key);
@@ -267,7 +337,7 @@ export function AddFlow() {
     }
 
     const devices = Array.from(usageByKey.values());
-    const result = calculateBreakdown(devices, { billTl: bill.billTl, ratePerKwh: bill.ratePerKwh, kwh: bill.kwh, periodDays: bill.periodDays }, corrections);
+    const result = calculateBreakdown(devices, { billTl: bill.billTl, ratePerKwh: bill.ratePerKwh, kwh: bill.kwh, periodDays: bill.periodDays });
 
     const { data: billRow, error: billError } = await supabase
       .from('bills')
@@ -277,6 +347,9 @@ export function AddFlow() {
         total_tl: bill.billTl,
         // Store the all-in rate actually paid so history/learning stay consistent with the split.
         rate_tl_per_kwh: result.effectiveRate > 0 ? result.effectiveRate : bill.ratePerKwh,
+        // Only what the bill actually said: a kWh worked out from the unit price can't be compared.
+        kwh: bill.kwh ?? null,
+        period_days: bill.periodDays && bill.periodDays >= 20 && bill.periodDays <= 45 ? bill.periodDays : null,
       })
       .select()
       .single();
@@ -288,13 +361,14 @@ export function AddFlow() {
       return;
     }
 
-    const catalogByKey = new Map(DEVICE_CATALOG.map((d) => [d.key, d]));
+    const catalogByKey = new Map(catalog.map((d) => [d.key, d]));
     const itemRows: {
       bill_id: string;
       device_key: string | null;
       device_name: string;
       watt: number;
       hours_per_week: number;
+      quantity: number;
       monthly_kwh_raw: number;
       calibrated_tl: number;
       pct_share: number;
@@ -304,6 +378,7 @@ export function AddFlow() {
       device_name: catalogByKey.get(item.key)?.name ?? item.key,
       watt: devices.find((d) => d.key === item.key)!.watt,
       hours_per_week: devices.find((d) => d.key === item.key)!.hoursPerWeek,
+      quantity: devices.find((d) => d.key === item.key)!.quantity ?? 1,
       monthly_kwh_raw: item.monthlyKwhRaw,
       calibrated_tl: item.calibratedTl,
       pct_share: item.pctShare,
@@ -316,6 +391,7 @@ export function AddFlow() {
         device_name: OTHER_DEVICE_NAME,
         watt: 0,
         hours_per_week: 0,
+        quantity: 1,
         monthly_kwh_raw: result.otherKwh,
         calibrated_tl: result.otherTl,
         pct_share: result.otherPct,
@@ -325,6 +401,8 @@ export function AddFlow() {
     const { error: itemsError } = await supabase.from('bill_items').insert(itemRows);
 
     if (itemsError) {
+      // A bill without its breakdown would keep the month taken and block a retry.
+      await supabase.from('bills').delete().eq('id', billRow.id);
       setSaving(false);
       setSaveError(t('add.saveItemsError'));
       return;
@@ -332,11 +410,19 @@ export function AddFlow() {
 
     // Remember any watt values the user edited so the next Add flow starts from them.
     const overrideRows = devices
-      .filter((d) => d.watt !== (deviceOverrides.get(d.key) ?? catalogByKey.get(d.key)?.defaultWatt))
+      .filter((d) => editedWattsRef.current.has(d.key) && !customId(d.key) && d.watt > 0 && d.watt !== (deviceOverrides.get(d.key) ?? catalogByKey.get(d.key)?.defaultWatt))
       .map((d) => ({ user_id: userId, device_key: d.key, watt: d.watt, is_custom: false }));
 
     if (overrideRows.length > 0) {
       await supabase.from('user_devices').upsert(overrideRows, { onConflict: 'user_id,device_key' });
+    }
+
+    // Own appliances remember a changed wattage on their own row.
+    for (const d of devices) {
+      const id = customId(d.key);
+      if (id && editedWattsRef.current.has(d.key) && d.watt > 0 && d.watt !== catalogByKey.get(d.key)?.defaultWatt) {
+        await supabase.from('user_devices').update({ watt: d.watt }).eq('id', id);
+      }
     }
 
     generateTip(billRow.id, result, devices).catch(() => {});
@@ -349,9 +435,12 @@ export function AddFlow() {
 
   // Say why "Next" is greyed out instead of leaving a dead button.
   const dockHint =
-    step === 0 && bill.billTl <= 0 ? t('add.hintAmount')
-    : step === 1 && selectedDevices.size === 0 ? t('add.hintDevices')
+    (step === 0 || step === 3) && bill.billTl <= 0 ? t('add.hintAmount')
+    : (step === 1 || step === 3) && selectedDevices.size === 0 ? t('add.hintDevices')
     : null;
+
+  // The step tabs can reach the result again after the amount or devices were cleared.
+  const canSave = bill.billTl > 0 && selectedDevices.size > 0 && !takenMonths.has(bill.periodMonth);
 
   if (saved) {
     return (
@@ -440,6 +529,9 @@ export function AddFlow() {
           {step === 1 && <DevicesStep
               selected={selectedDevices}
               onToggle={toggleDevice}
+              custom={customEntries}
+              onAddCustom={addCustomDevice}
+              onRemoveCustom={removeCustomDevice}
               wattOverrides={deviceOverrides}
               savedKeys={savedChoice === 'pending' ? savedDevices.map((d) => d.key) : []}
               onUseSaved={useSavedDevices}
@@ -453,6 +545,9 @@ export function AddFlow() {
               usageByKey={usageByKey}
               overridesByKey={deviceOverrides}
               onChange={updateUsage}
+              staleKeys={staleKeys}
+              copiedFrom={copiedFrom}
+              onConfirm={confirmUsage}
             />
           )}
           {step === 3 && (
@@ -462,9 +557,9 @@ export function AddFlow() {
               kwh={bill.kwh}
               periodDays={bill.periodDays}
               devices={Array.from(usageByKey.values())}
-              corrections={corrections}
-              learning={learning}
               selectedKeys={selectedDevices}
+              staleKeys={staleKeys}
+              extraDevices={customEntries}
               onAddDevice={(key) => {
                 toggleDevice(key);
                 goToStep(1);
@@ -497,7 +592,7 @@ export function AddFlow() {
             <ArrowRight size={19} strokeWidth={2.4} />
           </Button>
         ) : (
-          <Button type="button" size="lg" className="add-cta" disabled={saving} onClick={saveBill}>
+          <Button type="button" size="lg" className="add-cta" disabled={saving || !canSave} onClick={saveBill}>
             <Check size={19} strokeWidth={2.6} />
             {saving ? t('add.saving') : t('add.save')}
           </Button>

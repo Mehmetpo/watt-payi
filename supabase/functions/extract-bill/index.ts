@@ -124,6 +124,10 @@ serve(async (req) => {
                   'Bu bir Türkiye elektrik faturası fotoğrafı. Şu alanları JSON olarak çıkar: ' +
                   '{"toplam_tutar": number|null, "birim_fiyat": number|null, "kwh": number|null, ' +
                   '"donem_baslangic": "YYYY-MM-DD"|null, "donem_bitis": "YYYY-MM-DD"|null}. ' +
+                  'toplam_tutar: yalnızca bu dönemin fatura tutarı (vergiler dahil); geçmiş dönem borcu ve ' +
+                  'gecikme bedeli hariç. kwh: bu dönemin toplam tüketimi; fatura gündüz, puant ve gece (T1, T2, T3) ' +
+                  'olarak ayrı yazıyorsa bunların toplamı (endeks okumaları değil, tüketim). ' +
+                  'birim_fiyat: 1 kWh için TL. ' +
                   'Emin olmadığın alanı null bırak. Sadece JSON döndür, başka metin ekleme.',
               },
             ],

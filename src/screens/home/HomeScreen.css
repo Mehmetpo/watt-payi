@@ -1,6 +1,8 @@
 .home-shell { max-width: 640px; margin: 0 auto; padding: calc(1.75rem + var(--safe-top)) 1.25rem var(--content-bottom-pad); }
 
-.home-head { margin-bottom: 1.5rem; animation: home-card-in var(--dur-slow) var(--ease-out); }
+.home-head { position: relative; margin-bottom: 1.5rem; animation: home-card-in var(--dur-slow) var(--ease-out); }
+/* Where the launch mark lands (lib/splash.ts). */
+.home-mark { position: absolute; top: .25rem; right: 0; display: flex; color: var(--accent); }
 .home-greeting { display: block; color: var(--accent); font-size: .95rem; font-weight: 600; }
 .home-head h1 { margin: .1rem 0 .2rem; font-size: 2.1rem; letter-spacing: -0.03em; line-height: 1.15; }
 .home-period { color: var(--ink-muted); font-size: .95rem; }

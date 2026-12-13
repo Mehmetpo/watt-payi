@@ -1,5 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { summarizeBills } from './billStats';
+import { monthSlots, summarizeBills } from './billStats';
+
+describe('monthSlots', () => {
+  it('returns consecutive months ending at the newest bill, with gaps', () => {
+    const bills = [{ period_month: '2026-02-01' }, { period_month: '2025-12-01' }];
+    const slots = monthSlots(bills, 4);
+    expect(slots.map((s) => s.month)).toEqual(['2025-11-01', '2025-12-01', '2026-01-01', '2026-02-01']);
+    expect(slots.map((s) => s.bill !== null)).toEqual([false, true, false, true]);
+  });
+
+  it('is empty without bills', () => {
+    expect(monthSlots([], 6)).toEqual([]);
+  });
+});
 
 describe('summarizeBills', () => {
   it('returns null for fewer than two bills', () => {

@@ -1,27 +1,59 @@
 .login-shell {
   position: relative; max-width: 400px; min-height: 100dvh; margin: 0 auto;
   padding: calc(1.75rem + var(--safe-top)) 1.25rem calc(1.5rem + var(--safe-bottom, 0px));
-  display: flex; flex-direction: column;
+  display: flex; flex-direction: column; isolation: isolate;
 }
+.login-shell:not(.login-welcome) { text-align: center; }
 
-.login-brand {
-  display: flex; align-items: center; gap: .6rem;
-  font-size: 1rem; font-weight: 700; color: var(--ink);
+/* The light at the top: a lime-to-blue glow with a dark sphere laid over its
+   upper part, leaving a soft crescent. Static, so the blur costs one paint. */
+.auth-orb {
+  position: absolute; z-index: -1; pointer-events: none;
+  top: -13rem; left: 50%; width: 30rem; height: 30rem; margin-left: -15rem; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 84%, rgba(255, 255, 255, .6), transparent 22%),
+    radial-gradient(circle at 24% 70%, var(--accent), transparent 40%),
+    radial-gradient(circle at 78% 70%, var(--accent-blue), transparent 40%);
+  filter: blur(14px);
 }
-.login-mark {
-  width: 2.25rem; height: 2.25rem; border-radius: .8rem; background: var(--accent); color: var(--on-accent);
-  display: flex; align-items: center; justify-content: center; flex: none;
+.auth-orb::after {
+  content: ''; position: absolute; inset: -4% 7% 17% 7%; border-radius: 50%;
+  background: var(--bg); filter: blur(22px);
 }
+.auth-orb--small { top: -21rem; opacity: .7; }
+
+.login-welcome { overflow: hidden; text-align: center; }
+.login-hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 9rem; }
+.login-hero-mark { display: flex; color: var(--accent); }
+.login-hero-text h1 {
+  margin: 1.5rem 0 0; font-family: 'Manrope', system-ui, sans-serif;
+  font-size: 2rem; font-weight: 800; line-height: 1.15; letter-spacing: -.03em; text-wrap: balance;
+}
+.login-hero-text p { margin: .65rem auto 0; max-width: 18rem; color: var(--ink-muted); font-size: 1.02rem; line-height: 1.45; }
+.login-actions { display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+.login-switch { margin: .35rem 0 0; color: var(--ink-muted); font-size: .92rem; }
+.login-switch button {
+  min-height: 2.75rem; padding: 0 .25rem; border: 0; background: none; color: var(--ink);
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.login-switch button:focus-visible, .login-back:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: .5rem; }
+
+.login-back {
+  align-self: flex-start; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.login-back:disabled { opacity: .5; }
+.login-form-mark { align-self: center; display: flex; color: var(--accent); margin-top: 2.5rem; }
 
 .login-title {
-  margin: 3.5rem 0 0; font-family: 'Manrope', system-ui, sans-serif;
-  font-size: 2.4rem; font-weight: 800; line-height: 1.08; letter-spacing: -.03em;
+  margin: 1.1rem 0 0; font-family: 'Manrope', system-ui, sans-serif;
+  font-size: 2rem; font-weight: 800; line-height: 1.08; letter-spacing: -.03em;
 }
 .login-sub { margin: .6rem 0 2rem; font-size: 1.02rem; color: var(--ink-muted); }
 
 .login-form { display: flex; flex-direction: column; gap: .6rem; }
 .login-field {
-  display: flex; align-items: center; gap: .9rem; min-height: 4.1rem; padding: .6rem 1.15rem;
+  text-align: left; display: flex; align-items: center; gap: .9rem; min-height: 4.1rem; padding: .6rem 1.15rem;
   border: 1px solid transparent; border-radius: 1.35rem; background: var(--surface); color: var(--ink-faint);
   cursor: text; transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
@@ -35,7 +67,7 @@
 .login-field input::placeholder { color: var(--ink-faint); font-weight: 500; }
 
 .login-hint {
-  display: flex; align-items: flex-start; gap: .5rem; margin: .35rem .35rem .25rem;
+  text-align: left; display: flex; align-items: flex-start; gap: .5rem; margin: .35rem .35rem .25rem;
   font-size: .82rem; line-height: 1.45; color: var(--ink-muted);
 }
 .login-hint svg { flex: none; margin-top: .12rem; color: var(--ink-faint); }

@@ -12,8 +12,8 @@ describe('buildBillShareText', () => {
     const expected = [
       'Ocak 2026 elektrik faturam: 1.234 TL',
       '',
-      '• Buzdolabı: 300 TL',
-      '• Klima: 120 TL',
+      '• Buzdolabı: ≈300 TL',
+      '• Klima: ≈120 TL',
       '',
       'Watt Payı ile takip ediyorum.',
     ].join('\n');
@@ -26,7 +26,7 @@ describe('buildBillShareText', () => {
       { deviceName: 'Refrigerator', calibratedTl: 300 },
     ], 'en');
     expect(text).toBe(
-      ['My January 2026 electricity bill: 1,234 TL', '', '• Refrigerator: 300 TL', '', 'Tracking it with Watt Payı.'].join('\n'),
+      ['My January 2026 electricity bill: 1,234 TL', '', '• Refrigerator: ≈300 TL', '', 'Tracking it with Watt Payı.'].join('\n'),
     );
   });
 });

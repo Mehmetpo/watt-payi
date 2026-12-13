@@ -51,6 +51,7 @@ const PATHS: Record<string, string> = {
   aquarium: '<rect x="3" y="6" width="18" height="12" rx="1.4"/><line x1="3" y1="10.5" x2="21" y2="10.5"/><path d="M8 18v-3.5c0-1 .6-1.5 1.3-2M15 18v-2.8c0-1.2.7-1.8 1.5-2.5"/><circle cx="12" cy="8.3" r=".6" fill="currentColor" stroke="none"/>',
   evcharger: '<rect x="4" y="8" width="10" height="12" rx="2"/><path d="M14 12h3.5a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5H16"/><path d="M9.5 11 8 15h2.5l-1 4 3.5-5H10.5Z" fill="currentColor" stroke="none"/><line x1="7" y1="5" x2="7" y2="8"/><line x1="11" y1="5" x2="11" y2="8"/>',
   lawnmower: '<path d="M4 15.5h11.5a2.5 2.5 0 0 0 2.5-2.5v-.3a2.5 2.5 0 0 0-2.2-2.5L9 9.3"/><circle cx="7" cy="18.3" r="2.2"/><circle cx="15.5" cy="18.3" r="2.2"/><path d="M9 9.3 15.5 4"/><line x1="13.5" y1="6" x2="17.5" y2="6"/>',
+  custom: '<path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0Z"/><path d="M12 17v4"/>',
   other: '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3.6"/><path d="M9.3 9.5a2.7 2.7 0 1 1 4 2.3c-1 .6-1.5 1.1-1.5 2.3"/><circle cx="11.8" cy="17.3" r=".9" fill="currentColor" stroke="none"/>',
 };
 

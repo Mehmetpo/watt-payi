@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { monthlyKwh, calculateBreakdown } from './calc';
+import { DEVICE_CATALOG, defaultHoursPerWeek } from '../data/deviceCatalog';
 
 describe('monthlyKwh', () => {
   it('converts watt + hours/week into kWh/month using 4.345 weeks/month', () => {
@@ -63,5 +64,28 @@ describe('calculateBreakdown', () => {
     const month = calculateBreakdown([{ key: 'tv', watt: 100, hoursPerWeek: 10 }], { billTl: 1000, ratePerKwh: 4 });
     const short = calculateBreakdown([{ key: 'tv', watt: 100, hoursPerWeek: 10 }], { billTl: 1000, ratePerKwh: 4, periodDays: 28 });
     expect(short.items[0].monthlyKwhRaw / month.items[0].monthlyKwhRaw).toBeCloseTo(4 / 4.345, 5);
+  });
+});
+
+describe('what the household entered', () => {
+  it('counts every unit of an appliance', () => {
+    const one = calculateBreakdown([{ key: 'tv', watt: 100, hoursPerWeek: 10 }], { billTl: 1000, ratePerKwh: 4 });
+    const two = calculateBreakdown([{ key: 'tv', watt: 100, hoursPerWeek: 10, quantity: 2 }], { billTl: 1000, ratePerKwh: 4 });
+    expect(two.items[0].calibratedTl).toBeCloseTo(one.items[0].calibratedTl * 2, 6);
+  });
+
+  it('gives the same shares whatever order the appliances are in', () => {
+    const devices = [
+      { key: 'ac', watt: 1100, hoursPerWeek: 56 },
+      { key: 'tv', watt: 100, hoursPerWeek: 35 },
+      { key: 'oven', watt: 2000, hoursPerWeek: 5 },
+    ];
+    const tl = (list: typeof devices) =>
+      Object.fromEntries(calculateBreakdown(list, { billTl: 450, ratePerKwh: 3, kwh: 150 }).items.map((i) => [i.key, i.calibratedTl.toFixed(6)]));
+    expect(tl([...devices].reverse())).toEqual(tl(devices));
+  });
+
+  it('starts every catalogue appliance with some use, so none drops out unnoticed', () => {
+    expect(DEVICE_CATALOG.filter((d) => !(defaultHoursPerWeek(d.key) > 0))).toEqual([]);
   });
 });

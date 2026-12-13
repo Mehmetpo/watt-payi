@@ -3,10 +3,16 @@ import { Check, ChevronRight, Plus, RotateCcw } from 'lucide-react';
 import { DEVICE_CATALOG, COMMON_DEVICE_KEYS, DEVICE_CATEGORIES } from '../../../data/deviceCatalog';
 import { ApplianceVisual } from '../../../components/ApplianceVisual';
 import { useI18n } from '../../../i18n/I18nContext';
+import type { DeviceCatalogEntry } from '../../../types/domain';
+import { CustomDevices } from './CustomDevices';
 
 export interface DevicesStepProps {
   selected: Set<string>;
   onToggle: (deviceKey: string) => void;
+  /** Appliances the household added itself. */
+  custom?: DeviceCatalogEntry[];
+  onAddCustom?: (name: string, watt: number) => Promise<boolean>;
+  onRemoveCustom?: (key: string) => void;
   /** Watt values the user changed earlier; shown instead of the catalog default. */
   wattOverrides: Map<string, number>;
   /** Devices from the last saved bill; the shortcut card only shows when there are any. */
@@ -17,16 +23,14 @@ export interface DevicesStepProps {
 
 const COMMON_ID = 'common';
 
-function findDevice(key: string) {
-  return DEVICE_CATALOG.find((d) => d.key === key);
-}
-
-export function DevicesStep({ selected, onToggle, wattOverrides, savedKeys = [], onUseSaved, onStartFresh }: DevicesStepProps) {
+export function DevicesStep({ selected, onToggle, wattOverrides, savedKeys = [], onUseSaved, onStartFresh, custom = [], onAddCustom, onRemoveCustom }: DevicesStepProps) {
   const { t, deviceName, number } = useI18n();
   const [categoryId, setCategoryId] = useState(COMMON_ID);
+  const findDevice = (key: string) => DEVICE_CATALOG.find((d) => d.key === key) ?? custom.find((d) => d.key === key);
 
   const categories = [
-    { id: COMMON_ID, label: t('devices.common'), keys: COMMON_DEVICE_KEYS },
+    // Own appliances sit with the common ones, where they are found again at once.
+    { id: COMMON_ID, label: t('devices.common'), keys: [...COMMON_DEVICE_KEYS, ...custom.map((d) => d.key)] },
     ...DEVICE_CATEGORIES.map((c) => ({ id: c.id, label: t(`deviceCategory.${c.id}`), keys: c.keys })),
   ];
   const active = categories.find((c) => c.id === categoryId) ?? categories[0];
@@ -88,6 +92,8 @@ export function DevicesStep({ selected, onToggle, wattOverrides, savedKeys = [],
           );
         })}
       </div>
+
+      {onAddCustom && onRemoveCustom && <CustomDevices devices={custom} onAdd={onAddCustom} onRemove={onRemoveCustom} />}
     </div>
   );
 }

@@ -29,7 +29,7 @@ export interface BillBreakdownProps {
 }
 
 export function BillBreakdown({ totalTl, items, iconKeyFor, showTotal = true }: BillBreakdownProps) {
-  const { number, percent, deviceName } = useI18n();
+  const { t, number, percent, deviceName } = useI18n();
   const nameOf = (item: { deviceKey: string | null; deviceName: string }) =>
     deviceName(item.deviceKey, item.deviceName);
   const [active, setActive] = useState<number | null>(null);
@@ -102,7 +102,7 @@ export function BillBreakdown({ totalTl, items, iconKeyFor, showTotal = true }: 
               <div className="breakdown-top">
                 <span className="breakdown-name">{nameOf(item)}</span>
                 <span className="breakdown-amount mono">
-                  {number(Math.round(item.calibratedTl))} TL
+                  ≈{number(Math.round(item.calibratedTl))} TL
                   <small>{percent(item.pctShare.toFixed(0))}</small>
                 </span>
               </div>
@@ -116,6 +116,7 @@ export function BillBreakdown({ totalTl, items, iconKeyFor, showTotal = true }: 
           </div>
         ))}
       </div>
+      {items.length > 0 && <p className="breakdown-note">{t('result.estimate')}</p>}
     </div>
   );
 }

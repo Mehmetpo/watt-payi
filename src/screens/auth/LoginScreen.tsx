@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { Mail, Lock, ArrowRight, Info } from 'lucide-react';
+import { Mail, Lock, ArrowRight, ChevronLeft, Info } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { beginRecoveryRequest } from '../../lib/recoveryNonce';
 import { PrivacyLink } from '../../components/PrivacyLink';
@@ -12,7 +12,8 @@ import './LoginScreen.css';
 const CAPTCHA_WAIT_MS = 60_000;
 
 /**
- * One form for both returning and new users. We try to log in first (the common
+ * A welcome step (light orb, mark, one button), then one form for both
+ * returning and new users. We try to log in first (the common
  * case, one captcha token). If Supabase says the credentials are invalid, we try
  * to create the account with the same email and password: a new user lands
  * straight in the app, while an existing account answers "already registered",
@@ -23,6 +24,8 @@ const CAPTCHA_WAIT_MS = 60_000;
  */
 export function LoginScreen() {
   const { t } = useI18n();
+  /** null = welcome step; otherwise which button opened the form (only the title differs). */
+  const [intent, setIntent] = useState<'start' | 'login' | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -146,13 +149,42 @@ export function LoginScreen() {
     }
   }
 
+  if (intent === null) {
+    return (
+      <div className="login-shell login-welcome">
+        <div className="auth-orb" aria-hidden="true" data-splash-bloom />
+        <div className="login-hero">
+          {/* Not animated: the launch mark flies here and measures it first. */}
+          <span className="login-hero-mark" data-splash-target><BrandMark size={72} /></span>
+          <div className="login-hero-text" data-splash-rise="0.78">
+            <h1>{t('auth.welcome')}</h1>
+            <p>{t('auth.tagline')}</p>
+          </div>
+        </div>
+        <div className="login-actions" data-splash-rise="0.46">
+          <button type="button" className="login-cta" onClick={() => setIntent('start')}>
+            {t('auth.start')}
+          </button>
+          <p className="login-switch">
+            {t('auth.haveAccount')}{' '}
+            <button type="button" onClick={() => setIntent('login')}>{t('auth.logIn')}</button>
+          </p>
+          <PrivacyLink />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="login-shell">
-      <div className="login-brand login-in" style={{ '--i': 0 } as CSSProperties}>
-        <span className="login-mark"><BrandMark size={18} /></span>
-        Watt Payı
-      </div>
-      <h1 className="login-title login-in" style={{ '--i': 1 } as CSSProperties}>{t('auth.title')}</h1>
+      <div className="auth-orb auth-orb--small" aria-hidden="true" />
+      <button type="button" className="login-back" onClick={() => setIntent(null)} aria-label={t('auth.back')} disabled={busy}>
+        <ChevronLeft size={22} strokeWidth={2.2} aria-hidden="true" />
+      </button>
+      <span className="login-form-mark login-in" style={{ '--i': 0 } as CSSProperties}><BrandMark size={40} /></span>
+      <h1 className="login-title login-in" style={{ '--i': 1 } as CSSProperties}>
+        {t(intent === 'start' ? 'auth.createTitle' : 'auth.title')}
+      </h1>
       <p className="login-sub login-in" style={{ '--i': 2 } as CSSProperties}>{t('auth.tagline')}</p>
 
       <form onSubmit={handleSubmit} className="login-form login-in" style={{ '--i': 3 } as CSSProperties}>

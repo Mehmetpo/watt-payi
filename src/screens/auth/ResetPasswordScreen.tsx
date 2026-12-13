@@ -35,10 +35,8 @@ export function ResetPasswordScreen() {
 
   return (
     <div className="login-shell">
-      <div className="login-brand login-in" style={{ '--i': 0 } as CSSProperties}>
-        <span className="login-mark"><BrandMark size={18} /></span>
-        Watt Payı
-      </div>
+      <div className="auth-orb auth-orb--small" aria-hidden="true" />
+      <span className="login-form-mark" data-splash-target><BrandMark size={40} /></span>
       <h1 className="login-title login-in" style={{ '--i': 1 } as CSSProperties}>{t('reset.title')}</h1>
       <p className="login-sub login-in" style={{ '--i': 2 } as CSSProperties}>{t('reset.sub')}</p>
 

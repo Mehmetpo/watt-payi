@@ -4,6 +4,8 @@ import { ArrowLeft, FileX2, Gauge, Share2, Trash2, TriangleAlert, WifiOff, Zap }
 import { supabase } from '../../lib/supabaseClient';
 import { BillBreakdown } from '../../components/BillBreakdown';
 import { BillBreakdownSkeleton } from '../../components/BillBreakdownSkeleton';
+import { BillChangeReasons } from '../../components/BillChangeReasons';
+import type { ComparableBill } from '../../lib/billChange';
 import { DEVICE_CATALOG } from '../../data/deviceCatalog';
 import { useI18n } from '../../i18n/I18nContext';
 import { shareBillBreakdown } from '../../lib/shareBill';
@@ -19,6 +21,7 @@ export function HistoryDetailScreen() {
   const [periodMonth, setPeriodMonth] = useState<string | null>(null);
   const [totalTl, setTotalTl] = useState(0);
   const [rate, setRate] = useState<number | null>(null);
+  const [compare, setCompare] = useState<[ComparableBill, ComparableBill] | null>(null);
   const [items, setItems] = useState<BillItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +53,7 @@ export function HistoryDetailScreen() {
     try {
       const { data: bill, error: billError } = await supabase
         .from('bills')
-        .select('total_tl, period_month, rate_tl_per_kwh')
+        .select('total_tl, period_month, rate_tl_per_kwh, kwh, period_days')
         .eq('id', billId)
         .single();
 
@@ -66,6 +69,19 @@ export function HistoryDetailScreen() {
       setTotalTl(bill.total_tl);
       setPeriodMonth(bill.period_month);
       setRate(bill.rate_tl_per_kwh || null);
+
+      const { data: before } = await supabase
+        .from('bills')
+        .select('total_tl, kwh, period_days')
+        .lt('period_month', bill.period_month)
+        .order('period_month', { ascending: false })
+        .limit(1);
+      const comparable = (b: { total_tl: number; kwh: number | null; period_days: number | null }) => ({
+        totalTl: b.total_tl,
+        kwh: b.kwh,
+        periodDays: b.period_days,
+      });
+      setCompare(before?.[0] ? [comparable(bill), comparable(before[0])] : null);
 
       const { data: billItems, error: itemsError } = await supabase
         .from('bill_items')
@@ -144,6 +160,7 @@ export function HistoryDetailScreen() {
           </div>
         </>
       )}
+      {!loading && !error && !notFound && compare && <BillChangeReasons current={compare[0]} previous={compare[1]} />}
       <Card>
         <CardContent>
           {loading ? (

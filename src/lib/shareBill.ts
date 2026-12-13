@@ -19,7 +19,7 @@ export function buildBillShareText(
   const lines = [...items]
     .filter((item) => item.calibratedTl > 1)
     .sort((a, b) => b.calibratedTl - a.calibratedTl)
-    .map((item) => `• ${item.deviceName}: ${Math.round(item.calibratedTl)} TL`);
+    .map((item) => `• ${item.deviceName}: ≈${Math.round(item.calibratedTl)} TL`);
 
   return [
     t('share.headline', { period: periodLabel, total: formatNumber(Math.round(totalTl), lang) }),

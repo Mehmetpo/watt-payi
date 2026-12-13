@@ -8,6 +8,8 @@ import { ApplianceVisual } from '../../components/ApplianceVisual';
 import { BillBreakdown } from '../../components/BillBreakdown';
 import { BillBreakdownSkeleton } from '../../components/BillBreakdownSkeleton';
 import { Sparkline } from '../../components/Sparkline';
+import { BillChangeReasons } from '../../components/BillChangeReasons';
+import type { ComparableBill } from '../../lib/billChange';
 import { compareDeviceSpending, type DeviceDeltaResult } from '../../lib/deviceDelta';
 import { useCountUp } from '../../hooks/useCountUp';
 import { DEVICE_CATALOG } from '../../data/deviceCatalog';
@@ -15,6 +17,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { shareBillBreakdown } from '../../lib/shareBill';
 import { Card, CardContent } from '../../components/ui/card';
 import { EmptyState } from '../../components/EmptyState';
+import { BrandMark } from '../../components/BrandMark';
 import type { Bill, BillItem } from '../../types/domain';
 import '../../styles/bento.css';
 import './HomeScreen.css';
@@ -42,6 +45,8 @@ export function HomeScreen() {
   const [items, setItems] = useState<BillItem[]>([]);
   /** Newest first; [0] is the latest bill. */
   const [trend, setTrend] = useState<TrendBill[]>([]);
+  /** The latest bill and the one before it, as far as they can be compared. */
+  const [compare, setCompare] = useState<[ComparableBill, ComparableBill] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [deviceDelta, setDeviceDelta] = useState<DeviceDeltaResult | null>(null);
   const [aiTip, setAiTip] = useState<string | null>(null);
@@ -58,7 +63,7 @@ export function HomeScreen() {
 
       const { data: bills, error: billsError } = await supabase
         .from('bills')
-        .select('id, period_month, total_tl, rate_tl_per_kwh, photo_url, ai_tip')
+        .select('id, period_month, total_tl, rate_tl_per_kwh, photo_url, ai_tip, kwh, period_days')
         .order('period_month', { ascending: false })
         .limit(TREND_WINDOW);
 
@@ -74,6 +79,8 @@ export function HomeScreen() {
           photoUrl: latest.photo_url,
         });
         setAiTip(latest.ai_tip ?? null);
+        const comparable = (b: typeof latest) => ({ totalTl: b.total_tl, kwh: b.kwh, periodDays: b.period_days });
+        setCompare(previous ? [comparable(latest), comparable(previous)] : null);
 
         const { data: billItems, error: itemsError } = await supabase
           .from('bill_items')
@@ -195,7 +202,8 @@ export function HomeScreen() {
 
   return (
     <div className="home-shell">
-      <header className="home-head">
+      <header className="home-head" data-splash-busy={loading}>
+        <span className="home-mark" data-splash-target><BrandMark size={30} /></span>
         <span className="home-greeting">{t(greetingKey())}</span>
         <h1>{t('home.title')}</h1>
         <span className="home-period">{latestBill ? period(latestBill.periodMonth) : t('home.thisMonth')}</span>
@@ -257,7 +265,7 @@ export function HomeScreen() {
           <div className="bento home-card-anim">
             <div className="stat-card stat-card--chart">
               <span className="stat-card-label"><Zap size={17} className="stat-card-lime" fill="currentColor" strokeWidth={0} />{t('home.spend')}</span>
-              <strong>{number(shownTotal)} <small>TL</small></strong>
+              <strong>{selectedItem && '≈'}{number(shownTotal)} <small>TL</small></strong>
               <span className="stat-card-note">{period(latestBill.periodMonth)}</span>
               <Sparkline points={points} />
             </div>
@@ -291,6 +299,8 @@ export function HomeScreen() {
             {fourthStat()}
           </div>
 
+          {!selectedItem && compare && <BillChangeReasons current={compare[0]} previous={compare[1]} />}
+
           <section className="home-section">
             <h2>{t('home.devices')}</h2>
             <div className="home-devices home-scroll">
@@ -313,7 +323,7 @@ export function HomeScreen() {
                   >
                     <ApplianceVisual iconKey={iconByKey(it.deviceKey)} size={40} imageSize={58} />
                     <span className="home-device-name">{name}</span>
-                    <span className="home-device-tl">{number(Math.round(it.calibratedTl))} TL</span>
+                    <span className="home-device-tl">≈{number(Math.round(it.calibratedTl))} TL</span>
                     {diff !== 0 && (
                       <span className={'home-device-trend ' + (diff > 0 ? 'up' : 'down')}>
                         <DiffIcon size={13} strokeWidth={2.6} aria-hidden="true" />

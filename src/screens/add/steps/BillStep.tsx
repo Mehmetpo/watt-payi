@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type InputHTMLAttribut
 import { CalendarDays, Camera, ChevronLeft, ChevronRight, Gauge, Receipt, TriangleAlert, Zap } from 'lucide-react';
 import { monthKeyFromIso, monthKeyOf, shiftMonth, type MonthKey } from '../../../lib/periodMonth';
 import { captureBillPhoto, extractBillFromPhoto } from '../../../lib/billExtraction';
+import { parseAmount } from '../../../lib/parseAmount';
 import { Sparkline } from '../../../components/Sparkline';
 import { useI18n } from '../../../i18n/I18nContext';
 
@@ -35,22 +36,26 @@ function looksOffRange(value: number, range: { min: number; max: number }) {
 }
 
 /**
- * A decimal text field that accepts both "842,50" and "842.50". type="number"
+ * A decimal text field that accepts "842,50", "842.50" and "1.842,50". type="number"
  * rejects the Turkish comma on iOS, so this keeps the typed text as a draft and
  * reports the parsed number; the draft only resyncs when the value changes from
  * outside (e.g. the bill photo fills it in).
  */
-function DecimalInput({ value, onValue, comma, autoWidth, style, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
+function DecimalInput({ value, onValue, comma, grouping, autoWidth, onReject, style, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
   value: number | undefined;
   onValue: (n: number) => void;
   /** Show the decimal separator as a comma (Turkish). */
   comma: boolean;
+  /** Read the locale's thousands separator (amounts, not the unit price). */
+  grouping?: boolean;
+  /** Told when pasted text isn't a number (true), and when input is fine again. */
+  onReject?: (rejected: boolean) => void;
   /** Size the field to its text, so a unit label can sit right after it. */
   autoWidth?: boolean;
 }) {
   const show = (n: number | undefined) => (n ? (comma ? String(n).replace('.', ',') : String(n)) : '');
   const [draft, setDraft] = useState(show(value));
-  const parse = (s: string) => Number(s.replace(',', '.'));
+  const parse = (s: string) => parseAmount(s, grouping ? (comma ? '.' : ',') : undefined);
   useEffect(() => {
     if ((value || 0) !== (parse(draft) || 0)) setDraft(show(value));
   }, [value]);
@@ -67,9 +72,15 @@ function DecimalInput({ value, onValue, comma, autoWidth, style, ...rest }: Omit
       value={draft}
       onChange={(e) => {
         const next = e.target.value.replace(/[^0-9.,]/g, '');
-        if (!/^\d*([.,]\d*)?$/.test(next)) return;
+        const parsed = parse(next);
+        if (parsed === null) {
+          // A stray second separator is simply ignored; a failed paste is not.
+          if ((e.nativeEvent as InputEvent).inputType === 'insertFromPaste') onReject?.(true);
+          return;
+        }
+        onReject?.(false);
         setDraft(next);
-        onValue(parse(next) || 0);
+        onValue(parsed);
       }}
     />
   );
@@ -93,6 +104,7 @@ export function BillStep({ value, onChange, pastTotals, takenMonths }: BillStepP
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState<string | null>(null);
   const [justFilled, setJustFilled] = useState(false);
+  const [pasteRejected, setPasteRejected] = useState(false);
   const flashTimer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => () => clearTimeout(flashTimer.current), []);
@@ -189,7 +201,7 @@ export function BillStep({ value, onChange, pastTotals, takenMonths }: BillStepP
         </p>
       )}
 
-      <div className={'stat-card stat-card--wide stat-card--glow bill-in' + filled} style={{ '--i': 2 } as CSSProperties}>
+      <div className={'stat-card stat-card--wide stat-card--glow stat-card--tap bill-in' + filled} style={{ '--i': 2 } as CSSProperties}>
         <label className="stat-card-label" htmlFor="billTl">
           <Zap size={17} className="stat-card-lime" fill="currentColor" strokeWidth={0} />{t('bill.amount')}
         </label>
@@ -197,6 +209,8 @@ export function BillStep({ value, onChange, pastTotals, takenMonths }: BillStepP
           <DecimalInput
             id="billTl"
             autoWidth
+            grouping
+            onReject={setPasteRejected}
             comma={comma}
             value={value.billTl}
             onValue={(billTl) => onChange({ ...value, billTl })}
@@ -204,7 +218,12 @@ export function BillStep({ value, onChange, pastTotals, takenMonths }: BillStepP
           />
           <span>TL</span>
         </div>
-        {looksOffRange(value.billTl, BILL_TL_RANGE) ? (
+        {pasteRejected ? (
+          <p className="add-field-warning" role="alert">
+            <TriangleAlert size={13} strokeWidth={2} />
+            {t('bill.pasteRejected')}
+          </p>
+        ) : looksOffRange(value.billTl, BILL_TL_RANGE) ? (
           <p className="add-field-warning">
             <TriangleAlert size={13} strokeWidth={2} />
             {t('bill.amountWarning')}
@@ -215,7 +234,7 @@ export function BillStep({ value, onChange, pastTotals, takenMonths }: BillStepP
         <Sparkline points={pastTotals.slice(0, 6).reverse()} />
       </div>
 
-      <div className={'stat-card stat-card--short bill-in' + filled} style={{ '--i': 3 } as CSSProperties}>
+      <div className={'stat-card stat-card--short stat-card--tap bill-in' + filled} style={{ '--i': 3 } as CSSProperties}>
         <label className="stat-card-label" htmlFor="rate"><Receipt size={17} strokeWidth={1.8} />{t('bill.rate')}</label>
         <div className="bill-value">
           <DecimalInput
@@ -228,11 +247,12 @@ export function BillStep({ value, onChange, pastTotals, takenMonths }: BillStepP
         <span className="stat-card-note">TL / kWh</span>
       </div>
 
-      <div className={'stat-card stat-card--short bill-in' + filled} style={{ '--i': 4 } as CSSProperties}>
+      <div className={'stat-card stat-card--short stat-card--tap bill-in' + filled} style={{ '--i': 4 } as CSSProperties}>
         <label className="stat-card-label" htmlFor="kwh"><Gauge size={17} strokeWidth={1.8} />{t('bill.kwh')}</label>
         <div className="bill-value">
           <DecimalInput
             id="kwh"
+            grouping
             comma={comma}
             value={value.kwh}
             onValue={(kwh) => onChange({ ...value, kwh: kwh || undefined })}
@@ -240,6 +260,20 @@ export function BillStep({ value, onChange, pastTotals, takenMonths }: BillStepP
           />
         </div>
         <span className="stat-card-note">kWh · {t('bill.kwhPlaceholder')}</span>
+      </div>
+
+      <div className={'stat-card stat-card--wide stat-card--tap bill-days bill-in' + filled} style={{ '--i': 5 } as CSSProperties}>
+        <label className="stat-card-label" htmlFor="periodDays"><CalendarDays size={17} strokeWidth={1.8} />{t('bill.days')}</label>
+        <div className="bill-value">
+          <DecimalInput
+            id="periodDays"
+            comma={comma}
+            value={value.periodDays}
+            onValue={(days) => onChange({ ...value, periodDays: Math.round(days) || undefined })}
+            placeholder="30"
+          />
+        </div>
+        <span className="stat-card-note">{t('bill.daysHint')}</span>
       </div>
 
       {looksOffRange(value.ratePerKwh, RATE_RANGE) && (

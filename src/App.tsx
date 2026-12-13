@@ -14,6 +14,7 @@ import { OnboardingTour } from './components/onboarding/OnboardingTour';
 import { AdOrchestrator } from './components/ads/AdOrchestrator';
 import { TrackingPrePrompt } from './components/ads/TrackingPrePrompt';
 import { requestTrackingConsent } from './lib/ads/trackingConsent';
+import { dismissSplash } from './lib/splash';
 
 function AuthedShell() {
   const { session, loading, recovery } = useAuth();
@@ -33,6 +34,10 @@ function AuthedShell() {
       onboarding.show();
     }
   }, [session, recovery, onboarding.loading, onboarding.seen, onboarding.show]);
+
+  useEffect(() => {
+    if (!loading) dismissSplash();
+  }, [loading]);
 
   if (loading) return null;
   if (recovery) return <ResetPasswordScreen />;

@@ -1,4 +1,5 @@
 import type { DeviceCatalogEntry } from '../types/domain';
+import { seasonalHours } from '../lib/season';
 
 // Default watt values were researched against real-world appliance
 // specs/consumption tables (energy.gov-style wattage charts + Turkish
@@ -7,16 +8,16 @@ import type { DeviceCatalogEntry } from '../types/domain';
 export const DEVICE_CATALOG: DeviceCatalogEntry[] = [
   { key: 'fridge', name: 'Buzdolabı', defaultWatt: 150, iconKey: 'fridge' },
   { key: 'ac', name: 'Klima', defaultWatt: 1100, iconKey: 'ac' },
-  { key: 'washer', name: 'Çamaşır Makinesi', defaultWatt: 800, iconKey: 'washer' },
-  { key: 'dishwasher', name: 'Bulaşık Makinesi', defaultWatt: 1300, iconKey: 'dishwasher' },
+  { key: 'washer', name: 'Çamaşır Makinesi', defaultWatt: 700, iconKey: 'washer' },
+  { key: 'dishwasher', name: 'Bulaşık Makinesi', defaultWatt: 1150, iconKey: 'dishwasher' },
   { key: 'oven', name: 'Fırın', defaultWatt: 2000, iconKey: 'oven' },
   { key: 'toaster', name: 'Tost Makinesi', defaultWatt: 900, iconKey: 'toaster' },
   { key: 'kettle', name: 'Su Isıtıcısı', defaultWatt: 2200, iconKey: 'kettle' },
   { key: 'tv', name: 'Televizyon', defaultWatt: 100, iconKey: 'tv' },
   { key: 'pc', name: 'Bilgisayar', defaultWatt: 260, iconKey: 'pc' },
-  { key: 'lighting', name: 'Aydınlatma', defaultWatt: 150, iconKey: 'lighting' },
+  { key: 'lighting', name: 'Aydınlatma', defaultWatt: 9, iconKey: 'lighting' },
   { key: 'vacuum', name: 'Süpürge', defaultWatt: 1400, iconKey: 'vacuum' },
-  { key: 'dryer', name: 'Kurutucu', defaultWatt: 1800, iconKey: 'dryer' },
+  { key: 'dryer', name: 'Kurutucu', defaultWatt: 2800, iconKey: 'dryer' },
   { key: 'heater', name: 'Şofben', defaultWatt: 6500, iconKey: 'heater' },
   { key: 'microwave', name: 'Mikrodalga Fırın', defaultWatt: 1200, iconKey: 'microwave' },
   { key: 'iron', name: 'Ütü', defaultWatt: 2000, iconKey: 'iron' },
@@ -64,12 +65,24 @@ export const DEVICE_CATALOG: DeviceCatalogEntry[] = [
 // suggest additions when a bill has a large unexplained share (see ResultStep).
 export const COMMON_DEVICE_KEYS = ['fridge', 'lighting', 'tv', 'washer', 'vacuum', 'router', 'kettle', 'iron'];
 
-// Devices that run around the clock. They start at a full week (168 h) of use
-// instead of 0 so the split is right even when the user never adjusts them.
-export const ALWAYS_ON_DEVICE_KEYS: ReadonlySet<string> = new Set(['fridge', 'freezer', 'minifridge', 'router', 'aquarium']);
+/** Appliances asked about in washes (or cycles) per week: hours one of them takes. */
+export const CYCLE_HOURS: Readonly<Record<string, number>> = { washer: 2, dishwasher: 3, dryer: 1.5 };
 
-export function defaultHoursPerWeek(key: string): number {
-  return ALWAYS_ON_DEVICE_KEYS.has(key) ? 168 : 0;
+// A typical week, in hours. A selected appliance starts here instead of at 0, so
+// it can't silently drop out of the split when its usage is never adjusted.
+const TYPICAL_HOURS: Record<string, number> = {
+  fridge: 168, freezer: 168, minifridge: 168, router: 168, aquarium: 168, waterdispenser: 168, smartspeaker: 168,
+  ac: 28, washer: 6, dishwasher: 12, dryer: 3, oven: 3, toaster: 1, kettle: 1.5, tv: 28, pc: 14, lighting: 35,
+  vacuum: 1, heater: 4, microwave: 1, iron: 1, hairdryer: 1, blender: 0.5, coffee: 2, fan: 21, gameconsole: 7,
+  hood: 5, stove: 7, airfryer: 2, spaceheater: 14, dehumidifier: 14, airpurifier: 56, robotvacuum: 5,
+  hairstraightener: 1, shaver: 0.5, breadmaker: 3, pressurecooker: 2, printer: 0.5, projector: 4,
+  waterpurifier: 7, electricblanket: 14, laptop: 28, monitor: 28, soundbar: 14, mediabox: 28, mixer: 0.5,
+  juicer: 0.5, waterheatertank: 14, handvacuum: 0.5, sewingmachine: 1, evcharger: 10, lawnmower: 0.5,
+};
+
+/** `month` (the bill's, `YYYY-MM…`) matters for appliances that follow the weather. */
+export function defaultHoursPerWeek(key: string, month?: string): number {
+  return (month ? seasonalHours(key, month) : undefined) ?? TYPICAL_HOURS[key] ?? 1;
 }
 
 export interface DeviceCategory {

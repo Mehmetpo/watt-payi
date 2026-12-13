@@ -49,3 +49,5 @@
   .breakdown-fill { transition: none; }
   .breakdown-donut-seg { transition: none; }
 }
+
+.breakdown-note { margin: .9rem 0 0; color: var(--ink-muted); font-size: .78rem; }
