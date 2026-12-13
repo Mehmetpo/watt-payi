@@ -34,12 +34,12 @@ Photograph your monthly bill, choose the appliances you own and tell the app rou
 
 HOW IT WORKS
 • Snap a photo of your bill — the total, unit price and consumption are read for you (you can always correct them by hand).
-• Pick your appliances from a ready-made catalog, from the fridge to the air conditioner.
-• Set how many hours a week you use each one.
+• Pick your appliances from a ready-made catalog, from the fridge to the air conditioner, or add your own.
+• Set how often you use each one, with washer programmes, lamp type and quantity where they matter.
 • Get an estimated breakdown of the bill in your currency, appliance by appliance.
 
-IT GETS SMARTER EVERY MONTH
-Add your bills month after month and Watt Payı learns from them. Appliances you habitually over- or under-estimate are nudged toward reality, so your breakdown becomes more accurate over time.
+SEE WHY YOUR BILL CHANGED
+When a new bill is higher or lower, Watt Payı shows how much of the difference comes from the price, your daily usage and the number of days billed (needs the kWh on both bills).
 
 TRACK YOUR TREND
 • See how this month compares with the last one.
@@ -90,12 +90,12 @@ Photograph your monthly bill, choose the appliances you own and tell the app rou
 
 HOW IT WORKS
 • Snap a photo of your bill — the total, unit price and consumption are read for you (you can always correct them by hand).
-• Pick your appliances from a ready-made catalog, from the fridge to the air conditioner.
-• Set how many hours a week you use each one.
+• Pick your appliances from a ready-made catalog, from the fridge to the air conditioner, or add your own.
+• Set how often you use each one, with washer programmes, lamp type and quantity where they matter.
 • Get an estimated breakdown of the bill in your currency, appliance by appliance.
 
-IT GETS SMARTER EVERY MONTH
-Add your bills month after month and Watt Payı learns from them. Appliances you habitually over- or under-estimate are nudged toward reality, so your breakdown becomes more accurate over time.
+SEE WHY YOUR BILL CHANGED
+When a new bill is higher or lower, Watt Payı shows how much of the difference comes from the price, your daily usage and the number of days billed (needs the kWh on both bills).
 
 TRACK YOUR TREND
 • See how this month compares with the last one.
@@ -131,4 +131,34 @@ Watt Payı is now available in English! The app follows your device language, an
 | 2 | Bill photo | PHOTOGRAPH YOUR BILL | We read the numbers for you |
 | 3 | Appliances | PICK YOUR APPLIANCES | From the fridge to the AC |
 | 4 | Usage | SET YOUR USAGE | Hours per week, in a tap |
-| 5 | Result | YOUR ESTIMATED SPLIT | Smarter with every bill |
+| 5 | Result | YOUR ESTIMATED SPLIT | Appliance by appliance, in estimates |
+
+---
+
+## Türkçe App Store açıklaması (sonraki sürümle girilecek)
+
+1.0.4 sayfasında "Girdikçe öğrenir" maddesi kaldı; bu özellik uygulamada yok.
+Apple açıklamayı yalnızca yeni sürümle değiştirtiyor. İngilizce metin de yukarıdaki düzeltilmiş haliyle girilecek.
+
+```
+Watt Payı, elektrik faturanın cihazlara göre tahmini dağılımını gösterir.
+
+Faturanın fotoğrafını çek, uygulama tutarı, kWh değerini ve dönemi okusun. Evindeki cihazları seç, ne sıklıkta kullandığını gir; klima, şofben, çamaşır makinesi ve diğerlerinin faturadaki tahmini payını TL olarak gör.
+
+NELER YAPAR
+• Fatura fotoğrafından tutar, kWh, birim fiyat ve dönemi otomatik okur
+• Cihaz başına tahmini maliyeti TL ve yüzde olarak gösterir
+• Listede olmayan cihazlarını eklemeni sağlar
+• Geçmiş faturalarını karşılaştırır, aylar arası değişimi gösterir
+• Faturan neden değişti: zam mı, günlük tüketim mi, gün sayısı mı (iki faturada da kWh gerekir)
+• Aylık bütçe belirle ve fatura hatırlatması al
+• En çok harcayan cihaz için tasarruf önerisi sunar
+
+NASIL ÇALIŞIR
+1. Faturanı fotoğrafla
+2. Cihazlarını seç
+3. Kullanım sürelerini gir
+4. Dağılımı gör
+
+Gösterilen değerler tahminidir; gerçek tüketim cihazlarının yaşına, ayarlarına ve kullanım şekline göre değişir. Verilerini istediğin zaman uygulamadan kalıcı olarak silebilirsin.
+```
