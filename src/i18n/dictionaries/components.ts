@@ -10,6 +10,7 @@ export const tr = {
   'common.next': 'İleri',
   'common.start': 'Başla',
   'common.privacyPolicy': 'Gizlilik Politikası',
+  'common.dataNotice': 'Aydınlatma Metni',
 
   'captcha.title': 'Güvenlik doğrulaması',
 
@@ -62,6 +63,7 @@ export const en: Record<keyof typeof tr, string> = {
   'common.next': 'Next',
   'common.start': 'Get started',
   'common.privacyPolicy': 'Privacy Policy',
+  'common.dataNotice': 'Data Notice',
 
   'captcha.title': 'Security check',
 

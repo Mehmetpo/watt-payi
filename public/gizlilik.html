@@ -13,14 +13,15 @@
 </head>
 <body>
 <h1>Watt Payı Gizlilik Politikası</h1>
-<p>Son güncelleme: 10 Ekim 2026 · <a href="privacy.html">English</a></p>
-<p>Watt Payı ("uygulama"), elektrik faturanı fotoğraflayıp cihazlara göre tahmini dağılımını göstermene yardım eder. Bu sayfa hangi verileri neden işlediğimizi açıklar.</p>
+<p>Son güncelleme: 22 Aralık 2026 · <a href="privacy.html">English</a> · <a href="aydinlatma.html">Aydınlatma Metni</a></p>
+<p>Watt Payı ("uygulama"), elektrik faturanı fotoğraflayıp cihazlara göre tahmini dağılımını göstermene yardım eder. Bu sayfa hangi verileri neden işlediğimizi açıklar. Uygulamanın geliştiricisi ve veri sorumlusu Mehmet Cebe'dir. KVKK kapsamındaki hukuki sebepler <a href="aydinlatma.html">Aydınlatma Metni</a>'ndedir.</p>
 
 <h2>Topladığımız veriler</h2>
 <ul>
-  <li><strong>Hesap bilgileri:</strong> e-posta adresin ve şifren (şifre yalnızca doğrulama için, şifrelenmiş olarak saklanır).</li>
-  <li><strong>Fatura verileri:</strong> çektiğin veya seçtiğin fatura fotoğrafı, faturadan okunan tutar, kWh, birim fiyat ve dönem bilgisi.</li>
+  <li><strong>Hesap bilgileri:</strong> e-posta adresin ve şifren (şifre yalnızca doğrulama için, okunamayacak biçimde özeti alınarak saklanır).</li>
+  <li><strong>Fatura verileri:</strong> çektiğin veya seçtiğin fatura fotoğrafı, faturadan okunan tutar, kWh, birim fiyat ve dönem bilgisi. Fotoğraf yalnızca okunmak için iletilir, bizim sunucularımızda saklanmaz.</li>
   <li><strong>Kullanım bilgileri:</strong> seçtiğin cihazlar, haftalık kullanım süreleri, watt değerleri, aylık bütçe ve hatırlatma günü.</li>
+  <li><strong>IP adresi:</strong> fotoğraf okuma ve öneri hizmetlerinin kötüye kullanılmasını önlemek için, günlük istek sayısıyla birlikte.</li>
   <li><strong>Reklam verileri:</strong> reklam gösterimi için cihazın reklam kimliği ve genel kullanım bilgileri (aşağıya bak).</li>
 </ul>
 
@@ -29,15 +30,18 @@
   <li>Faturanı cihazlara dağıtmak, geçmiş faturalarını ve trendleri göstermek.</li>
   <li>Aylık hatırlatma bildirimi göndermek (cihaz üzerinde yerel bildirim).</li>
   <li>Tasarruf önerisi üretmek.</li>
+  <li>Bot saldırılarını ve kötüye kullanımı önlemek.</li>
   <li>Uygulamayı ücretsiz tutan reklamları göstermek.</li>
 </ul>
 
 <h2>Verileri kimlerle paylaşıyoruz</h2>
+<p>Aşağıdaki sağlayıcılar yurt dışında olduğu için verilerin yurt dışına aktarılır.</p>
 <ul>
-  <li><strong>Supabase:</strong> hesap, fatura ve cihaz verilerinin ve fatura fotoğraflarının saklandığı altyapı sağlayıcımız.</li>
-  <li><strong>Anthropic:</strong> fatura fotoğrafını okuyup tutar ve kWh değerlerini çıkarmak, ayrıca tasarruf önerisi üretmek için fotoğraf ve ilgili metin Anthropic'in yapay zekâ servisine gönderilir. Bu veriler reklam amacıyla kullanılmaz.</li>
-  <li><strong>Google AdMob:</strong> reklam göstermek için. iOS'ta kişiselleştirilmiş reklam için yalnızca senin izninle takip edilir. İzin vermezsen daha az kişisel reklamlar görürsün.</li>
-  <li><strong>Cloudflare Turnstile:</strong> bot koruması (giriş/kayıt sırasında).</li>
+  <li><strong>Supabase</strong> (Almanya): hesap, fatura ve cihaz verilerinin saklandığı altyapı sağlayıcımız. Fatura fotoğrafı buradan geçerek okunur, saklanmaz.</li>
+  <li><strong>Anthropic</strong> (ABD): fatura fotoğrafını okuyup tutar ve kWh değerlerini çıkarmak, ayrıca tasarruf önerisi üretmek için fotoğraf ve ilgili metin Anthropic'in yapay zekâ servisine gönderilir. Fotoğrafta görünen ad, adres gibi bilgiler de fotoğrafla birlikte iletilir; istemezsen faturanı elle girebilirsin. Bu veriler reklam amacıyla kullanılmaz.</li>
+  <li><strong>Google AdMob</strong> (ABD ve diğer ülkeler): reklam göstermek için. iOS'ta kişiselleştirilmiş reklam için yalnızca senin izninle takip edilir. İzin vermezsen daha az kişisel reklamlar görürsün. Android'de reklam kimliğini Ayarlar &gt; Google &gt; Reklamlar bölümünden silebilirsin.</li>
+  <li><strong>Cloudflare Turnstile</strong> (ABD ve diğer ülkeler): bot koruması (giriş/kayıt sırasında).</li>
+  <li><strong>Resend</strong> (ABD ve Japonya): şifre sıfırlama gibi hesap e-postalarını göndermek için; e-posta adresin iletilir.</li>
 </ul>
 <p>Verilerini satmıyoruz.</p>
 
@@ -45,10 +49,10 @@
 <p>iOS'ta reklam kimliğini kullanmadan önce sana sistem izin penceresini gösteririz. İzni reddedersen veya sonradan Ayarlar &gt; Gizlilik &gt; Takip bölümünden kapatırsan uygulama aynı şekilde çalışır.</p>
 
 <h2>Saklama ve silme</h2>
-<p>Verilerini hesabın açık olduğu sürece saklarız. Uygulamada Profil &gt; "Hesabımı kalıcı olarak sil" ile hesabını ve tüm verilerini (fatura fotoğrafları dahil) kalıcı olarak silebilirsin.</p>
+<p>Verilerini hesabın açık olduğu sürece saklarız. Uygulamada Profil &gt; "Hesabımı kalıcı olarak sil" ile hesabını ve tüm verilerini kalıcı olarak silebilirsin. Fatura fotoğraflarını saklamayız. Kötüye kullanımı önlemek için tutulan IP kayıtlarının 30 günden eski olanları silinir.</p>
 
 <h2>Haklarınız</h2>
-<p>Verilerine erişme, düzeltme ve silme talep edebilirsin. Silme işlemini uygulamadan kendin yapabilirsin; diğer talepler için aşağıdaki adrese yaz.</p>
+<p>Verilerine erişme, düzeltme ve silme talep edebilirsin. Silme işlemini uygulamadan kendin yapabilirsin; diğer talepler için aşağıdaki adrese yaz; en geç 30 gün içinde yanıt veririz. Haklarının tam listesi <a href="aydinlatma.html">Aydınlatma Metni</a>'ndedir.</p>
 
 <h2>Çocuklar</h2>
 <p>Uygulama 13 yaşından küçüklere yönelik değildir.</p>

@@ -165,6 +165,7 @@ export function BillStep({ value, onChange, pastTotals, takenMonths }: BillStepP
         </span>
         <span className="add-row-go"><ChevronRight size={18} strokeWidth={2.2} /></span>
       </button>
+      <p className="bill-photo-notice">{t('bill.photoNotice')}</p>
       {readError && <p className="form-error bill-full">{readError}</p>}
 
       <div className={'bill-month bill-in' + filled + (monthTaken ? ' taken' : '')} style={{ '--i': 1 } as CSSProperties}>

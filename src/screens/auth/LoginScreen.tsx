@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Mail, Lock, ArrowRight, ChevronLeft, Info } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { beginRecoveryRequest } from '../../lib/recoveryNonce';
+import { legalUrl } from '../../lib/legal';
 import { PrivacyLink } from '../../components/PrivacyLink';
 import { BrandMark } from '../../components/BrandMark';
 import { CaptchaWidget, type CaptchaHandle } from '../../components/CaptchaWidget';
@@ -23,7 +24,7 @@ const CAPTCHA_WAIT_MS = 60_000;
  * the widget to issue a fresh one first.
  */
 export function LoginScreen() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   /** null = welcome step; otherwise which button opened the form (only the title differs). */
   const [intent, setIntent] = useState<'start' | 'login' | null>(null);
   const [email, setEmail] = useState('');
@@ -226,6 +227,11 @@ export function LoginScreen() {
         <p className="login-hint">
           <Info size={15} strokeWidth={2} aria-hidden="true" />
           {t('auth.hint')}
+        </p>
+        <p className="login-notice">
+          {t('auth.noticeBefore')}
+          <a href={legalUrl('notice', lang)} target="_blank" rel="noopener noreferrer">{t('common.dataNotice')}</a>
+          {t('auth.noticeAfter')}
         </p>
 
         {awaitingRecheck && <p className="login-hint login-recheck" role="status">{t('auth.recheck')}</p>}

@@ -82,7 +82,8 @@
 
 
 /* ---- 1 Bill ---- */
-.bill-photo, .bill-full, .bill-month { grid-column: 1 / -1; }
+.bill-photo, .bill-full, .bill-month, .bill-photo-notice { grid-column: 1 / -1; }
+.bill-photo-notice { margin: 0 .35rem; font-size: .78rem; line-height: 1.45; color: var(--ink-muted); }
 
 /* Bill month: label + value, with prev/next round buttons on the right. */
 .bill-month {

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { I18nProvider } from './i18n/I18nContext';
+import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/global.css';
 import { Capacitor } from '@capacitor/core';

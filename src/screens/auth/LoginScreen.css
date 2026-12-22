@@ -72,6 +72,9 @@
 }
 .login-hint svg { flex: none; margin-top: .12rem; color: var(--ink-faint); }
 .login-recheck { color: var(--accent); }
+.login-notice { margin: 0 .35rem .25rem; text-align: left; font-size: .82rem; line-height: 1.45; color: var(--ink-muted); }
+.login-notice a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
+.login-notice a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: .25rem; }
 
 /* Turnstile can't be styled inside its iframe: clip its 1px grey frame inside a
    rounded box so it sits with the fields instead of looking pasted on. */

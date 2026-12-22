@@ -153,12 +153,13 @@ serve(async (req) => {
   try {
     extracted = JSON.parse(rawText);
   } catch {
-    console.error('extract-bill: model returned non-JSON', rawText);
+    // Never log the model's output: it can repeat personal data from the bill.
+    console.error('extract-bill: model returned non-JSON', rawText.length);
     return new Response(JSON.stringify({ error: 'parse_failed' }), { status: 502, headers: CORS_HEADERS });
   }
 
   if (!isValidExtractedBill(extracted)) {
-    console.error('extract-bill: model returned unexpected shape', extracted);
+    console.error('extract-bill: model returned unexpected shape');
     return new Response(JSON.stringify({ error: 'invalid_extraction' }), { status: 502, headers: CORS_HEADERS });
   }
 
