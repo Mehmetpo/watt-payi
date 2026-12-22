@@ -2,7 +2,8 @@ import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Mail, Lock, ArrowRight, ChevronLeft, Info } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { beginRecoveryRequest } from '../../lib/recoveryNonce';
-import { legalUrl } from '../../lib/legal';
+import { EMAIL_CONFIRMED_URL, legalUrl } from '../../lib/legal';
+import { signUpOutcome } from '../../lib/signUpOutcome';
 import { PrivacyLink } from '../../components/PrivacyLink';
 import { BrandMark } from '../../components/BrandMark';
 import { CaptchaWidget, type CaptchaHandle } from '../../components/CaptchaWidget';
@@ -18,7 +19,8 @@ const CAPTCHA_WAIT_MS = 60_000;
  * case, one captcha token). If Supabase says the credentials are invalid, we try
  * to create the account with the same email and password: a new user lands
  * straight in the app, while an existing account answers "already registered",
- * which tells us the password was simply wrong.
+ * which tells us the password was simply wrong. If Supabase requires a confirmed
+ * email, the form stays open and asks the user to open the link first.
  *
  * Each Supabase auth call spends one Turnstile token, so the fallback waits for
  * the widget to issue a fresh one first.
@@ -36,6 +38,9 @@ export function LoginScreen() {
   const [awaitingRecheck, setAwaitingRecheck] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
+  // The account exists but its email is not confirmed yet.
+  const [confirmPending, setConfirmPending] = useState(false);
+  const [resendState, setResendState] = useState<'idle' | 'busy' | 'sent'>('idle');
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const captchaRef = useRef<CaptchaHandle>(null);
   const tokenWaiter = useRef<((token: string) => void) | null>(null);
@@ -71,6 +76,8 @@ export function LoginScreen() {
     setError(null);
     setWrongPassword(false);
     setResetSent(false);
+    setConfirmPending(false);
+    setResendState('idle');
     const trimmedEmail = email.trim();
 
     setBusy(true);
@@ -81,6 +88,10 @@ export function LoginScreen() {
         options: { captchaToken: captchaToken ?? undefined },
       });
       if (!signInError) return;
+      if (signInError.code === 'email_not_confirmed') {
+        setConfirmPending(true);
+        return;
+      }
       if (signInError.code !== 'invalid_credentials') {
         setError(t('auth.errorGeneric'));
         return;
@@ -100,7 +111,7 @@ export function LoginScreen() {
       const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email: trimmedEmail,
         password,
-        options: { captchaToken: freshToken },
+        options: { captchaToken: freshToken, emailRedirectTo: EMAIL_CONFIRMED_URL },
       });
       if (signUpError) {
         if (signUpError.code === 'user_already_exists' || signUpError.code === 'email_exists') {
@@ -111,16 +122,40 @@ export function LoginScreen() {
         } else {
           setError(t('auth.errorSignup'));
         }
-      } else if (!signUpData.session) {
-        // "Confirm email" is off in the Supabase Auth dashboard, so a successful
-        // signUp returns a session and logs the user straight in. No session
-        // means something went wrong rather than an email being pending.
+        return;
+      }
+      const outcome = signUpOutcome(signUpData);
+      if (outcome === 'confirm-email') {
+        setConfirmPending(true);
+      } else if (outcome === 'already-registered') {
+        setError(t('auth.errorWrongPassword'));
+        setWrongPassword(true);
+      } else if (outcome === 'incomplete') {
         setError(t('auth.errorSignupIncomplete'));
       }
     } catch {
       setError(t('auth.errorGeneric'));
     } finally {
       setBusy(false);
+      resetCaptcha();
+    }
+  }
+
+  async function handleResendConfirmation() {
+    setError(null);
+    setResendState('busy');
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { captchaToken: captchaToken ?? undefined, emailRedirectTo: EMAIL_CONFIRMED_URL },
+      });
+      if (resendError) throw resendError;
+      setResendState('sent');
+    } catch {
+      setError(t('auth.errorResend'));
+      setResendState('idle');
+    } finally {
       resetCaptcha();
     }
   }
@@ -201,7 +236,10 @@ export function LoginScreen() {
               autoCapitalize="none"
               inputMode="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setConfirmPending(false);
+              }}
               placeholder={t('auth.emailPlaceholder')}
             />
           </span>
@@ -243,6 +281,18 @@ export function LoginScreen() {
           />
         </div>
 
+        {confirmPending && (
+          <div className="login-confirm" role="status">
+            <p>{t('auth.confirmEmail')}</p>
+            {resendState === 'sent' ? (
+              <p className="login-confirm-sent">{t('auth.confirmResent')}</p>
+            ) : (
+              <button type="button" onClick={handleResendConfirmation} disabled={busy || resendState === 'busy' || !captchaToken}>
+                {resendState === 'busy' ? t('auth.sending') : t('auth.confirmResend')}
+              </button>
+            )}
+          </div>
+        )}
         {error && <p className="form-error login-error" role="alert">{error}</p>}
 
         <button type="submit" className="login-cta" disabled={busy || !captchaToken}>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Watt Payı</title>
+<script>
+  // The confirmation link lands here with the session (or an error) in the URL.
+  // This page needs neither: note whether it failed, then drop it from the address.
+  var failed = /[?#&]error/.test(location.search + location.hash);
+  history.replaceState(null, '', location.pathname);
+  if (failed) document.documentElement.className = 'failed';
+</script>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 16px/1.6 -apple-system, system-ui, sans-serif; max-width: 28rem; margin: 0 auto; padding: 4rem 1.25rem; background: #0b0b0b; color: #f4f4f4; }
+  h1 { font-size: 1.6rem; line-height: 1.25; } .en { color: #a8a8a8; }
+  .bad, .failed .ok { display: none; } .failed .bad { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <div class="ok">
+    <h1>E-postan doğrulandı</h1>
+    <p>Watt Payı uygulamasına dön ve e-posta adresinle şifreni girip devam et.</p>
+    <p class="en" lang="en">Your email is confirmed. Go back to the Watt Payı app and continue with your email and password.</p>
+  </div>
+  <div class="bad">
+    <h1>Bağlantı geçersiz</h1>
+    <p>Bu bağlantının süresi dolmuş veya bağlantı daha önce kullanılmış. Uygulamaya dönüp giriş yapmayı dene; gerekirse oradan yeni bağlantı isteyebilirsin.</p>
+    <p class="en" lang="en">This link has expired or was already used. Go back to the app and try logging in; you can request a new link there if needed.</p>
+  </div>
+</main>
+</body>
+</html>

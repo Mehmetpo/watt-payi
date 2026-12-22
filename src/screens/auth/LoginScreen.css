@@ -82,6 +82,12 @@
 .login-captcha > div { width: calc(100% + 2px); margin: -1px; }
 .captcha-bridge-frame { display: block; border: 0; background: transparent; color-scheme: dark; max-width: 100%; }
 .login-error { margin: 0 .35rem; }
+.login-confirm { padding: .9rem 1rem; border-radius: 1.1rem; background: var(--surface); text-align: left; font-size: .9rem; line-height: 1.45; color: var(--ink); }
+.login-confirm p { margin: 0; }
+.login-confirm button { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.login-confirm button:disabled { opacity: .5; cursor: default; }
+.login-confirm button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: .25rem; }
+.login-confirm .login-confirm-sent { margin-top: .5rem; font-weight: 600; color: var(--good); }
 
 .login-cta {
   width: 100%; min-height: 3.5rem; margin-top: .4rem;

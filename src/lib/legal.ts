@@ -7,6 +7,9 @@
 // variable shipped with no privacy link at all. The variable still overrides it.
 const LIVE_POLICY_URL = 'https://watt-payi.vercel.app/gizlilik.html';
 
+/** Where the sign-up confirmation email leads. Must be in Supabase's redirect allow list. */
+export const EMAIL_CONFIRMED_URL = new URL('eposta-dogrulandi.html', LIVE_POLICY_URL).href;
+
 export type LegalDoc = 'privacy' | 'notice';
 
 const FILES: Record<LegalDoc, { tr: string; en: string }> = {
