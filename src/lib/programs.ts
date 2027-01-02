@@ -13,8 +13,8 @@ export const PROGRAMS: Readonly<Record<string, Program[]>> = {
   washer: [{ id: 'cold', watt: 400 }, { id: 'warm', watt: 700 }, { id: 'hot', watt: 1200 }],
   // about 0.9, 1.2 and 1.6 kWh a wash
   dishwasher: [{ id: 'eco', watt: 850 }, { id: 'normal', watt: 1150 }, { id: 'intensive', watt: 1500 }],
-  // about 1.8 and 3.4 kWh a load
-  dryer: [{ id: 'heatpump', watt: 1500 }, { id: 'condenser', watt: 2800 }],
+  // about 1.6 and 3.4 kWh a load
+  dryer: [{ id: 'heatpump', watt: 1300 }, { id: 'condenser', watt: 2800 }],
   lighting: [{ id: 'led', watt: 9 }, { id: 'saver', watt: 18 }, { id: 'classic', watt: 60 }],
 };
 

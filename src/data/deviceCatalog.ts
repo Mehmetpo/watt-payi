@@ -6,7 +6,7 @@ import { seasonalHours } from '../lib/season';
 // market sources) as of 2026-08 — see commit message for the pass that
 // last updated them. They're starting points the user can always override.
 export const DEVICE_CATALOG: DeviceCatalogEntry[] = [
-  { key: 'fridge', name: 'Buzdolabı', defaultWatt: 150, iconKey: 'fridge' },
+  { key: 'fridge', name: 'Buzdolabı', defaultWatt: 100, iconKey: 'fridge' },
   { key: 'ac', name: 'Klima', defaultWatt: 1100, iconKey: 'ac' },
   { key: 'washer', name: 'Çamaşır Makinesi', defaultWatt: 700, iconKey: 'washer' },
   { key: 'dishwasher', name: 'Bulaşık Makinesi', defaultWatt: 1150, iconKey: 'dishwasher' },
@@ -16,13 +16,13 @@ export const DEVICE_CATALOG: DeviceCatalogEntry[] = [
   { key: 'tv', name: 'Televizyon', defaultWatt: 100, iconKey: 'tv' },
   { key: 'pc', name: 'Bilgisayar', defaultWatt: 260, iconKey: 'pc' },
   { key: 'lighting', name: 'Aydınlatma', defaultWatt: 9, iconKey: 'lighting' },
-  { key: 'vacuum', name: 'Süpürge', defaultWatt: 1400, iconKey: 'vacuum' },
+  { key: 'vacuum', name: 'Süpürge', defaultWatt: 900, iconKey: 'vacuum' },
   { key: 'dryer', name: 'Kurutucu', defaultWatt: 2800, iconKey: 'dryer' },
   { key: 'heater', name: 'Şofben', defaultWatt: 6500, iconKey: 'heater' },
   { key: 'microwave', name: 'Mikrodalga Fırın', defaultWatt: 1200, iconKey: 'microwave' },
   { key: 'iron', name: 'Ütü', defaultWatt: 2000, iconKey: 'iron' },
   { key: 'hairdryer', name: 'Saç Kurutma Makinesi', defaultWatt: 2000, iconKey: 'hairdryer' },
-  { key: 'freezer', name: 'Derin Dondurucu', defaultWatt: 150, iconKey: 'freezer' },
+  { key: 'freezer', name: 'Derin Dondurucu', defaultWatt: 80, iconKey: 'freezer' },
   { key: 'blender', name: 'Blender', defaultWatt: 600, iconKey: 'blender' },
   { key: 'coffee', name: 'Kahve Makinesi', defaultWatt: 1000, iconKey: 'coffee' },
   { key: 'fan', name: 'Vantilatör', defaultWatt: 60, iconKey: 'fan' },
@@ -49,7 +49,7 @@ export const DEVICE_CATALOG: DeviceCatalogEntry[] = [
   { key: 'laptop', name: 'Dizüstü Bilgisayar', defaultWatt: 60, iconKey: 'laptop' },
   { key: 'monitor', name: 'Monitör', defaultWatt: 30, iconKey: 'monitor' },
   { key: 'soundbar', name: 'Ses Sistemi (Soundbar)', defaultWatt: 30, iconKey: 'soundbar' },
-  { key: 'mediabox', name: 'Medya Kutusu', defaultWatt: 10, iconKey: 'mediabox' },
+  { key: 'mediabox', name: 'Medya Kutusu', defaultWatt: 15, iconKey: 'mediabox' },
   { key: 'mixer', name: 'Mikser', defaultWatt: 350, iconKey: 'mixer' },
   { key: 'juicer', name: 'Meyve Sıkacağı', defaultWatt: 400, iconKey: 'juicer' },
   { key: 'waterheatertank', name: 'Termosifon', defaultWatt: 2000, iconKey: 'waterheatertank' },
